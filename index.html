@@ -524,6 +524,7 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line-soft);fo
       <button type="button" class="btn btn-primary" id="btn-build">Build my request</button>
       <button type="button" class="btn" id="btn-copy">Copy to clipboard</button>
       <button type="button" class="btn" id="btn-mail">Open in email</button>
+      <button type="button" class="btn" id="btn-gform" hidden>Send as a Google Form</button>
       <button type="button" class="btn btn-quiet" id="btn-clear">Clear the form</button>
     </div>
     <p class="status" id="req-status" role="status" aria-live="polite">Fill in what you can — nothing is required, and a half-filled request is still a good starting point.</p>
@@ -558,6 +559,36 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line-soft);fo
 <script>
 (function(){
 "use strict";
+
+/* ------------------------------------------------------------------
+   OPTIONAL: send this request into a Google Form instead of email.
+
+   Leave `action` empty and the "Send as a Google Form" button stays
+   hidden — the page behaves exactly as it does now. Fill it in and the
+   button appears, opening the form with every answer already filled in
+   so the requester just reviews and presses Submit.
+
+   To get the ids: build the Google Form, then More (⋮) → Get pre-filled
+   link → fill each field with its own name as the answer → Get link.
+   The link contains entry.NNNNNNN=fieldname pairs. Copy the numbers in
+   below, or run scripts/parse-prefill-link.py and paste the link into it.
+
+   Notes:
+   - Checkbox questions (types, flags): the option text in the Google
+     Form must match this page's option text exactly, character for
+     character, or Google silently drops the value.
+   - Make "Needed by" a SHORT ANSWER question, not a date question.
+     Date questions need three separate _year/_month/_day parameters.
+------------------------------------------------------------------- */
+var GOOGLE_FORM = {
+  action: "",            /* e.g. "https://docs.google.com/forms/d/e/1FAIpQLSd…/viewform" */
+  entries: {
+    name:"", email:"", course:"", size:"",
+    stuck:"", artifact:"", current:"",
+    types:"", when:"", who:"", date:"", flags:"", notes:""
+  }
+};
+
 function $(s,r){ return (r||document).querySelector(s); }
 function $$(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
 function val(id){ var n=$(id); return n ? String(n.value||"").trim() : ""; }
@@ -672,6 +703,53 @@ $("#btn-mail").addEventListener("click", function(){
   window.location.href=url;
   setStatus("Your email client should be opening with the request in the body. If nothing happened, use “Copy to clipboard” instead.","ok");
 });
+/* ---- optional Google Form prefill ---- */
+function gformConfigured(){
+  if(!GOOGLE_FORM.action) return false;
+  for(var k in GOOGLE_FORM.entries){
+    if(GOOGLE_FORM.entries.hasOwnProperty(k) && GOOGLE_FORM.entries[k]) return true;
+  }
+  return false;
+}
+function gformURL(){
+  var e=GOOGLE_FORM.entries, parts=["usp=pp_url"];
+  function add(id,v){
+    if(!id || v===undefined || v===null || v==="") return;
+    parts.push("entry."+String(id).replace(/^entry\./,"")+"="+encodeURIComponent(v));
+  }
+  add(e.name,     val("#f-name"));
+  add(e.email,    val("#f-email"));
+  add(e.course,   val("#f-course"));
+  add(e.size,     val("#f-size"));
+  add(e.stuck,    val("#f-stuck"));
+  add(e.artifact, val("#f-artifact"));
+  add(e.current,  val("#f-current"));
+  add(e.when,     val("#f-when"));
+  add(e.who,      val("#f-who"));
+  add(e.date,     val("#f-date"));
+  add(e.notes,    val("#f-notes"));
+  /* checkbox questions take the same parameter repeated once per ticked option */
+  ticked("types").forEach(function(v){ add(e.types,v); });
+  ticked("flags").forEach(function(v){ add(e.flags,v); });
+  var base=GOOGLE_FORM.action.replace(/[?#].*$/,"").replace(/\/(edit|viewform)?$/,"/viewform");
+  return base+"?"+parts.join("&");
+}
+if(gformConfigured()){
+  var gbtn=$("#btn-gform");
+  gbtn.hidden=false;
+  gbtn.addEventListener("click", function(){
+    build(true);
+    var url=gformURL();
+    if(url.length>7000){
+      copyText(build(true),"That request is too long to pass through a form link. It has been copied instead — open the form and paste it into the last question.");
+      window.open(GOOGLE_FORM.action,"_blank","noopener");
+      return;
+    }
+    window.open(url,"_blank","noopener");
+    setStatus("The Google Form is opening in a new tab with your answers filled in. Check them, then press Submit — nothing is recorded until you do.","ok");
+  });
+}
+
 $("#btn-clear").addEventListener("click", function(){
   if(!window.confirm("Clear every field in the request form?")) return;
   $("#req-form").reset();

@@ -20,6 +20,8 @@ tools/                      The eleven tools, one self-contained HTML file each
   09-backward-deadline-planner.html
   10-team-coordination.html
   11-retrospective.html
+scripts/
+  parse-prefill-link.py     turns a Google Forms pre-filled link into config (optional)
 docs/
   canvas-setup.md           How to deploy into Canvas, and why pasting into a Page fails
   screenshot-top.png        Gallery page, above the fold
@@ -87,6 +89,51 @@ text and either copies them to the clipboard or hands them to the user's mail cl
 The destination address is hardcoded as `akesha@gmail.com` in three places in
 `index.html` — the note above the form, the `#btn-mail` handler, and the copy
 confirmation message. Change all three together.
+
+### Optional: route requests into a Google Form
+
+There is a fourth button, **Send as a Google Form**, that stays hidden until you
+configure it. When configured it opens your Google Form in a new tab with every answer
+already filled in — the requester reviews and presses Submit, and the response lands in
+your Sheet. You keep this page's interface, wording and accessibility; Google does the
+collecting.
+
+Nothing is transmitted until the requester presses Submit on Google's page, and if you
+never configure it the page behaves exactly as it does now.
+
+**Setup**
+
+1. Build the Google Form. Give it one question per field. Make **"Needed by" a short
+   answer question, not a date question** — date questions need three separate
+   `_year`/`_month`/`_day` parameters that the prefill code does not emit.
+2. For the two checkbox questions ("closest type", "anything that changes the build"),
+   the option text must match `index.html` **exactly, character for character**. Google
+   silently drops values that do not match. Copy them out of the markup rather than
+   retyping.
+3. In the form editor: **More (⋮) → Get pre-filled link**. Answer each question with its
+   own key — type the literal word `stuck` into the stuck-point question, `email` into
+   the email question, and so on. Tick any single box on the two checkbox questions. Keys:
+
+   ```
+   name  email  course  size  stuck  artifact  current
+   types  when  who  date  flags  notes
+   ```
+
+4. Press **Get link**, copy it, and run:
+
+   ```sh
+   python3 scripts/parse-prefill-link.py 'PASTE_THE_LINK_HERE'
+   ```
+
+   It prints a ready-made `GOOGLE_FORM` block and tells you which keys did not match.
+
+5. Paste that block over the `GOOGLE_FORM` object near the top of the `<script>` in
+   `index.html`.
+
+**Limits worth knowing.** Prefilled links cannot populate file-upload questions. Very
+long requests exceed what a URL can carry, so past ~7,000 characters the button copies
+the text to the clipboard and opens the empty form instead — with a message saying so.
+Both behaviours are tested.
 
 ## Wiring in a new tool
 
