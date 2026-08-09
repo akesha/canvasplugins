@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prioritizing Matrix — Time Management Workbook</title>
+<style>
+:root{
+  --ink:#16181d;--ink-soft:#3d424d;--line:#8b909b;--line-soft:#c9cdd6;
+  --bg:#fff;--bg-soft:#f4f5f8;--focus:#0b3d91;--accent:#0b3d91;
+  --b1:#8c1c2b;--b2:#1f5e46;--b3:#4a4f5a;--b4:#8a5200;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:1rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1080px;margin:0 auto}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .35rem}
+h2{font-size:1.2rem;margin:2rem 0 .5rem;padding-bottom:.3rem;border-bottom:2px solid var(--line-soft)}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+p{margin:.5rem 0}
+.lede{color:var(--ink-soft);max-width:70ch;margin-bottom:1rem}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--accent);padding:.6rem 1rem;z-index:100;border:2px solid var(--accent)}
+.skip:focus{left:.5rem;top:.5rem}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:3px}
+details.help{border:1px solid var(--line-soft);border-radius:8px;padding:.25rem .75rem;background:var(--bg-soft);margin:1rem 0}
+details.help summary{cursor:pointer;font-weight:600;padding:.55rem 0;min-height:24px}
+details.help ul,details.help ol{margin:.25rem 0 .75rem;padding-left:1.3rem}
+details.help li{margin:.35rem 0}
+.btn{font:inherit;font-weight:600;cursor:pointer;min-height:44px;padding:.5rem 1rem;
+  border:2px solid var(--accent);border-radius:8px;background:#fff;color:var(--accent)}
+.btn:hover{background:#e8eefb}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#092e6d}
+.btn-quiet{border-color:var(--line);color:var(--ink)}
+.btn-quiet:hover{background:var(--bg-soft)}
+.btn-sm{min-height:36px;padding:.3rem .7rem;font-size:.88rem}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+input[type=text],textarea{font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);
+  border-radius:6px;padding:.45rem .55rem;min-height:44px}
+textarea{min-height:5rem;width:100%;resize:vertical}
+.hint{font-size:.85rem;color:var(--ink-soft)}
+
+/* ---------- definitions ---------- */
+.defs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.75rem;margin:.75rem 0 1.25rem}
+.def{border:1px solid var(--line-soft);border-left-width:8px;border-radius:8px;padding:.6rem .8rem;background:#fff}
+.def h3{margin:0 0 .25rem;font-size:.98rem}
+.def p{margin:0;font-size:.9rem;color:var(--ink-soft)}
+.def .do{display:inline-block;margin-top:.4rem;font-weight:700;font-size:.85rem}
+.def-1{border-left-color:var(--b1)} .def-1 h3,.def-1 .do{color:var(--b1)}
+.def-2{border-left-color:var(--b2)} .def-2 h3,.def-2 .do{color:var(--b2)}
+.def-3{border-left-color:var(--b3)} .def-3 h3,.def-3 .do{color:var(--b3)}
+.def-4{border-left-color:var(--b4)} .def-4 h3,.def-4 .do{color:var(--b4)}
+
+/* ---------- item list ---------- */
+ol.items{list-style:none;margin:0;padding:0}
+ol.items > li{border:1px solid var(--line-soft);border-radius:8px;margin:0 0 .6rem;background:#fff}
+.item-body{padding:.6rem .8rem}
+.stmt{display:flex;gap:.6rem;align-items:baseline;font-weight:600;margin:0 0 .5rem}
+.stmt .num{flex:0 0 auto;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.boxrow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+fieldset.boxes{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4rem}
+fieldset.boxes legend{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opt span{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;
+  min-height:44px;min-width:44px;padding:.35rem .7rem;border:2px solid var(--line);border-radius:8px;
+  background:#fff;font-weight:700;font-size:.9rem;cursor:pointer}
+.opt input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
+.opt input:checked + span{color:#fff}
+.opt[data-b="1"] input:checked + span{background:var(--b1);border-color:var(--b1)}
+.opt[data-b="2"] input:checked + span{background:var(--b2);border-color:var(--b2)}
+.opt[data-b="3"] input:checked + span{background:var(--b3);border-color:var(--b3)}
+.opt[data-b="4"] input:checked + span{background:var(--b4);border-color:var(--b4)}
+.opt input:checked + span::before{content:"✓ ";font-weight:800}
+.dep{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:.35rem .6rem;
+  border:2px dashed var(--line);border-radius:8px;font-size:.9rem;font-weight:600;cursor:pointer;background:#fff}
+.dep input{width:24px;height:24px;margin:0;cursor:pointer;flex:0 0 24px}
+.dep.on{border-style:solid;border-color:var(--accent);background:#e8eefb;color:var(--accent)}
+.why{margin-top:.5rem}
+.why label{display:block;font-size:.85rem;font-weight:600;margin-bottom:.2rem}
+.why input{width:100%}
+.tricky{margin-top:.5rem;border-top:1px dashed var(--line-soft);padding-top:.3rem}
+.tricky summary{font-size:.88rem;font-weight:600;color:var(--accent);cursor:pointer;min-height:24px;padding:.3rem 0}
+.tricky p{font-size:.9rem;margin:.2rem 0 .5rem;color:var(--ink-soft)}
+.del{margin-left:auto}
+
+/* ---------- quadrant view ---------- */
+.axis-wrap{display:grid;grid-template-columns:auto 1fr;gap:.4rem;align-items:stretch}
+.yaxis-lab{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;
+  letter-spacing:.08em;writing-mode:vertical-rl;transform:rotate(180deg);color:var(--ink-soft)}
+.xaxis-lab{display:flex;justify-content:space-between;font-size:.8rem;color:var(--ink-soft);padding:0 .3rem .25rem;font-weight:700}
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.q{border:2px solid var(--line-soft);border-radius:8px;padding:.6rem .7rem;min-height:130px;background:#fff}
+.q h3{margin:0 0 .1rem;font-size:.95rem}
+.q .sub{font-size:.8rem;color:var(--ink-soft);margin:0 0 .45rem}
+.q ul{margin:0;padding-left:1.1rem;font-size:.9rem}
+.q li{margin:.2rem 0}
+.q .empty{font-size:.88rem;color:var(--ink-soft);font-style:italic}
+.q-1{border-color:var(--b1)} .q-1 h3{color:var(--b1)}
+.q-2{border-color:var(--b2)} .q-2 h3{color:var(--b2)}
+.q-3{border-color:var(--b3)} .q-3 h3{color:var(--b3)}
+.q-4{border-color:var(--b4)} .q-4 h3{color:var(--b4)}
+.star{font-weight:800}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.7rem;margin:.75rem 0}
+.card{border:1px solid var(--line-soft);border-radius:8px;padding:.6rem .8rem;background:var(--bg-soft)}
+.card .n{font-size:1.5rem;font-weight:800;display:block;line-height:1.2}
+.card .k{font-size:.85rem;color:var(--ink-soft)}
+.advice{border:2px solid var(--line-soft);border-radius:8px;padding:.75rem 1rem;background:#fff}
+.advice ul{margin:.4rem 0 0;padding-left:1.2rem}
+.advice li{margin:.35rem 0}
+.status{margin:1rem 0;padding:.65rem .85rem;border-radius:8px;border:2px solid var(--line-soft);
+  background:var(--bg-soft);font-size:.95rem;min-height:24px}
+.status[data-tone=ok]{border-color:#1f6b34;background:#e7f4ea}
+.status[data-tone=warn]{border-color:#8a5a00;background:#fdf3e0}
+.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.addrow{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end;margin:.5rem 0}
+footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--line-soft);font-size:.85rem;color:var(--ink-soft)}
+@media (max-width:640px){.quad{grid-template-columns:1fr}.yaxis-lab{writing-mode:horizontal-tb;transform:none}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  @page{margin:14mm}
+  body{padding:0;font-size:11px}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .noprint,details.help,.tricky,.actions,.status,.addrow,.del{display:none!important}
+  .opt input:not(:checked) + span{display:none}
+  .dep:not(.on){display:none}
+  ol.items > li{page-break-inside:avoid;margin:0 0 .25rem}
+  .item-body{padding:.25rem .5rem}
+  .stmt{margin:0;font-size:10px}
+  .boxrow{margin-top:.15rem}
+  .opt span{min-height:0;padding:.1rem .4rem;font-size:9px}
+  .dep{min-height:0;padding:.1rem .4rem;font-size:9px}
+  .dep input{width:10px;height:10px;flex:0 0 10px}
+  .why{margin-top:.2rem}
+  .why input{border:0;padding:0;min-height:0;font-size:9px}
+  .defs{gap:.4rem}
+  .def{padding:.35rem .5rem}
+  .def p{font-size:9px}
+  .lede{font-size:10px}
+  h2{page-break-after:avoid}
+  .q{min-height:0}
+  ::placeholder{color:transparent!important}
+  textarea{border:1px solid #999;min-height:3rem}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#sort">Skip to the sorting task</a>
+<div class="wrap">
+
+<header>
+  <h1>Prioritizing Matrix</h1>
+  <p class="lede">Sort each task by two questions that are easy to confuse: <strong>does this matter?</strong> and <strong>does this have to happen now?</strong> Most people discover their week is run by things that are only urgent.</p>
+</header>
+
+<section aria-labelledby="def-h">
+  <h2 id="def-h">The four boxes</h2>
+  <div class="defs">
+    <div class="def def-1"><h3>Box 1 — Urgent and important</h3><p>Time-sensitive items that need to be resolved immediately.</p><span class="do">Do it now</span></div>
+    <div class="def def-2"><h3>Box 2 — Important, not urgent</h3><p>Matters for your long-term goals, but is not time-sensitive. Can be worked toward one piece at a time.</p><span class="do">Decide when to do it</span></div>
+    <div class="def def-3"><h3>Box 3 — Not important, not urgent</h3><p>Things that come up and can be distractions. Complete them when you have time.</p><span class="do">Do it later, or not at all</span></div>
+    <div class="def def-4"><h3>Box 4 — Urgent, not important</h3><p>Items that demand attention for a while but do not matter much in the grand scheme.</p><span class="do">Delegate it or resolve it later</span></div>
+  </div>
+</section>
+
+<details class="help">
+  <summary>How to use this tool</summary>
+  <ol>
+    <li>For each statement, choose Box 1, 2, 3 or 4.</li>
+    <li>Tick <strong>It depends</strong> for any item you are unsure about, or where the answer changes with circumstances. That is the asterisk from the original worksheet, and it is not a cop-out — the "it depends" items are usually the most interesting ones to discuss.</li>
+    <li>Write the condition in the box that appears: <em>what</em> does it depend on?</li>
+    <li>Add your own real tasks at the bottom, then read the pattern check.</li>
+  </ol>
+  <p>Every control is a standard button, checkbox or text field. Nothing here requires a mouse, and nothing requires dragging. Box choices are shown by number and a check mark, not by colour alone.</p>
+</details>
+
+<main>
+<section id="sort" aria-labelledby="sort-h">
+  <h2 id="sort-h">Sort each item</h2>
+  <ol class="items" id="items"></ol>
+
+  <h3 class="noprint">Add your own</h3>
+  <div class="addrow">
+    <div>
+      <label for="new-item" class="hint" style="display:block;font-weight:600;margin-bottom:.2rem">A real task from your own week</label>
+      <input type="text" id="new-item" maxlength="120" style="min-width:20rem" placeholder="e.g. Reply to my advisor about the assistantship">
+    </div>
+    <button type="button" class="btn" id="btn-add">Add to the list</button>
+  </div>
+  <p class="status" id="live" role="status" aria-live="polite">Nothing sorted yet.</p>
+</section>
+
+<section aria-labelledby="quad-h">
+  <h2 id="quad-h">Your matrix</h2>
+  <div class="axis-wrap">
+    <div class="yaxis-lab" aria-hidden="true">IMPORTANCE — high to low</div>
+    <div>
+      <div class="xaxis-lab" aria-hidden="true"><span>URGENCY: high →</span><span>← low</span></div>
+      <div class="quad">
+        <section class="q q-1" aria-labelledby="q1h"><h3 id="q1h">Box 1 — Urgent and important</h3><p class="sub">Do it now</p><div id="q1"></div></section>
+        <section class="q q-2" aria-labelledby="q2h"><h3 id="q2h">Box 2 — Important, not urgent</h3><p class="sub">Decide when to do it</p><div id="q2"></div></section>
+        <section class="q q-4" aria-labelledby="q4h"><h3 id="q4h">Box 4 — Urgent, not important</h3><p class="sub">Delegate it or resolve it later</p><div id="q4"></div></section>
+        <section class="q q-3" aria-labelledby="q3h"><h3 id="q3h">Box 3 — Not important, not urgent</h3><p class="sub">Do it later, or not at all</p><div id="q3"></div></section>
+      </div>
+    </div>
+  </div>
+  <p class="hint">Items marked <span class="star">*</span> are ones you flagged as "it depends".</p>
+</section>
+
+<section aria-labelledby="pat-h">
+  <h2 id="pat-h">Pattern check</h2>
+  <div class="cards" id="cards"></div>
+  <div class="advice" id="advice"><p>Sort a few items and observations will appear here.</p></div>
+</section>
+
+<section aria-labelledby="ref-h">
+  <h2 id="ref-h">Reflect</h2>
+  <div class="why" style="margin-bottom:1rem">
+    <label for="q-take">Which placement did you argue with yourself about the most, and what does that tell you about how you decide what is "important"?</label>
+    <textarea id="q-take"></textarea>
+  </div>
+  <div class="why">
+    <label for="q-act">Name one Box 4 item you could actually hand off or shrink this week, and one Box 2 item you will protect time for.</label>
+    <textarea id="q-act"></textarea>
+  </div>
+</section>
+
+<section aria-labelledby="save-h" class="noprint">
+  <h2 id="save-h">Keep your work</h2>
+  <p>This tool remembers your work in this browser on this device. Nothing is sent anywhere.</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="btn-print">Print / Save as PDF</button>
+    <button type="button" class="btn" id="btn-copy">Copy summary to clipboard</button>
+    <button type="button" class="btn" id="btn-save">Download save file</button>
+    <button type="button" class="btn" id="btn-load">Open save file</button>
+    <button type="button" class="btn btn-quiet" id="btn-reset">Clear everything</button>
+    <input type="file" id="file-input" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true">
+  </div>
+  <p class="status" id="save-status" role="status" aria-live="polite">Autosave is on.</p>
+</section>
+</main>
+
+<footer><p>Prioritizing Matrix — adapted from the Time Management Workbook. Built to WCAG 2.2 AA. All work stays on your own device.</p></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var BASE=[
+ {t:"Writing the newest draft of your final paper",
+  k:"The paper matters and the deadline is real — but is it due tomorrow or in three weeks? A draft with runway is the classic Box 2 item people treat as Box 1 only after it has become one."},
+ {t:"Responding to your group member's email asking you to explain a section of your presentation",
+  k:"Someone else's clock is running. Feels urgent because it arrived in your inbox — the question is whether the presentation itself is important to you."},
+ {t:"Helping your friend with their homework",
+  k:"Kindness is not the same as priority. Consider whether this is a relationship you are investing in, or a request you have not learned to decline."},
+ {t:"Organizing next week's undergraduate student organization's meeting and sending reminder emails",
+  k:"Next week is a deadline. Whether it is important depends on what the organization is for you — leadership experience, or an obligation you inherited."},
+ {t:"Changing the oil in your car",
+  k:"Not urgent until it is very urgent and very expensive. Classic maintenance item: cheap in Box 2, ruinous in Box 1."},
+ {t:"Attending your favorite workout class",
+  k:"Nothing breaks if you skip it once. Something breaks if you skip it for a semester. Ask what happens on the tenth repetition, not the first."},
+ {t:"Creating online materials for your sorority/extra curricular group",
+  k:"Is there a date attached? And is this work only you can do, or work that has quietly become yours?"},
+ {t:"Calling your family (parents, grandparents, siblings, etc.)",
+  k:"Almost never urgent. Rarely unimportant. This is the item that most exposes the difference between the two questions."},
+ {t:"Booking a doctors appointment",
+  k:"Booking takes five minutes; not booking can cost months. Urgency depends entirely on what the appointment is for."},
+ {t:"Sleeping",
+  k:"Everything downstream of this — your paper, your job, your mood — degrades without it. Consider whether it belongs in the same category as tasks at all."},
+ {t:"Eating",
+  k:"Same question as sleep. If it landed in Box 3, look at what that assumption does to the rest of your week."},
+ {t:"Hanging out with friends",
+  k:"Not urgent, and easy to call unimportant when you are busy. Social connection is one of the strongest predictors of whether students stay enrolled."}
+];
+var STORE_KEY="tmw.priority.v1";
+var state={items:[],take:"",act:""};
+function fresh(){
+  return BASE.map(function(b){ return {t:b.t, k:b.k, box:null, dep:false, why:"", custom:false}; });
+}
+function $(s,r){return (r||document).querySelector(s);}
+var storageOK=(function(){try{localStorage.setItem("__t","1");localStorage.removeItem("__t");return true;}catch(e){return false;}})();
+function save(){if(!storageOK)return;try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}catch(e){}}
+function load(){
+  if(!storageOK)return;
+  try{
+    var r=localStorage.getItem(STORE_KEY);
+    if(!r)return;
+    var o=JSON.parse(r);
+    if(o&&Array.isArray(o.items)&&o.items.length){ state={items:o.items,take:o.take||"",act:o.act||""}; }
+  }catch(e){}
+}
+
+function buildList(){
+  var ol=$("#items"); ol.innerHTML="";
+  state.items.forEach(function(it,i){
+    var li=document.createElement("li");
+    var body=document.createElement("div"); body.className="item-body";
+
+    var head=document.createElement("p"); head.className="stmt";
+    var num=document.createElement("span"); num.className="num"; num.textContent=(i+1)+".";
+    var txt=document.createElement("span"); txt.textContent=it.t;
+    head.appendChild(num); head.appendChild(txt);
+    if(it.custom){
+      var del=document.createElement("button");
+      del.type="button"; del.className="btn btn-quiet btn-sm del";
+      del.textContent="Remove";
+      del.setAttribute("aria-label","Remove your item: "+it.t);
+      del.addEventListener("click",function(){
+        state.items.splice(i,1); renderAll();
+        setLive("Removed “"+it.t+"”. "+headline());
+        var na=$("#new-item"); if(na) na.focus();
+      });
+      head.appendChild(del);
+    }
+    body.appendChild(head);
+
+    var row=document.createElement("div"); row.className="boxrow";
+    var fs=document.createElement("fieldset"); fs.className="boxes";
+    var lg=document.createElement("legend"); lg.textContent="Box for: "+it.t; fs.appendChild(lg);
+    [1,2,3,4].forEach(function(b){
+      var lab=document.createElement("label"); lab.className="opt"; lab.setAttribute("data-b",String(b));
+      var inp=document.createElement("input"); inp.type="radio"; inp.name="box-"+i; inp.value=String(b);
+      inp.checked = it.box===b;
+      inp.addEventListener("change",function(){
+        it.box=b; renderOutputs(); save();
+        setLive("“"+it.t+"” placed in Box "+b+". "+headline());
+      });
+      var sp=document.createElement("span"); sp.textContent="Box "+b;
+      lab.appendChild(inp); lab.appendChild(sp); fs.appendChild(lab);
+    });
+    row.appendChild(fs);
+
+    var dep=document.createElement("label"); dep.className="dep"+(it.dep?" on":"");
+    var dinp=document.createElement("input"); dinp.type="checkbox"; dinp.checked=!!it.dep;
+    dinp.setAttribute("aria-label","It depends — for: "+it.t);
+    var dsp=document.createElement("span"); dsp.textContent="It depends *";
+    dinp.addEventListener("change",function(){
+      it.dep=this.checked; dep.className="dep"+(it.dep?" on":"");
+      why.hidden=!it.dep; renderOutputs(); save();
+      if(it.dep){ whyInput.focus(); }
+      setLive((it.dep?"Flagged":"Unflagged")+" “"+it.t+"” as it depends. "+headline());
+    });
+    dep.appendChild(dinp); dep.appendChild(dsp);
+    row.appendChild(dep);
+    body.appendChild(row);
+
+    var why=document.createElement("div"); why.className="why"; why.hidden=!it.dep;
+    var wl=document.createElement("label"); wl.setAttribute("for","why-"+i);
+    wl.textContent="It depends on what?";
+    var whyInput=document.createElement("input");
+    whyInput.type="text"; whyInput.id="why-"+i; whyInput.maxLength=140; whyInput.value=it.why||"";
+    whyInput.placeholder="e.g. whether the draft is due this Friday or in three weeks";
+    whyInput.addEventListener("input",function(){ it.why=this.value; save(); });
+    why.appendChild(wl); why.appendChild(whyInput);
+    body.appendChild(why);
+
+    if(it.k){
+      var d=document.createElement("details"); d.className="tricky";
+      var s=document.createElement("summary"); s.textContent="What makes this one tricky";
+      var p=document.createElement("p"); p.textContent=it.k;
+      d.appendChild(s); d.appendChild(p); body.appendChild(d);
+    }
+
+    li.appendChild(body); ol.appendChild(li);
+  });
+}
+
+function counts(){
+  var c={1:0,2:0,3:0,4:0}, un=0, dep=0;
+  state.items.forEach(function(it){
+    if(it.box) c[it.box]++; else un++;
+    if(it.dep) dep++;
+  });
+  return {c:c,unsorted:un,dep:dep,total:state.items.length,sorted:state.items.length-un};
+}
+function headline(){
+  var s=counts();
+  return s.sorted+" of "+s.total+" sorted. Box 1: "+s.c[1]+", Box 2: "+s.c[2]+
+    ", Box 3: "+s.c[3]+", Box 4: "+s.c[4]+". "+s.dep+" marked it depends.";
+}
+
+function renderQuadrants(){
+  [1,2,3,4].forEach(function(b){
+    var host=$("#q"+b); host.innerHTML="";
+    var list=state.items.filter(function(it){return it.box===b;});
+    if(!list.length){
+      var e=document.createElement("p"); e.className="empty"; e.textContent="Nothing here yet.";
+      host.appendChild(e); return;
+    }
+    var ul=document.createElement("ul");
+    list.forEach(function(it){
+      var li=document.createElement("li");
+      li.textContent=it.t;
+      if(it.dep){
+        var st=document.createElement("span"); st.className="star"; st.textContent=" *";
+        li.appendChild(st);
+        li.title="You marked this as 'it depends'";
+      }
+      ul.appendChild(li);
+    });
+    host.appendChild(ul);
+  });
+}
+
+function renderPattern(){
+  var s=counts(), c=$("#cards"); c.innerHTML="";
+  function card(n,k){
+    var d=document.createElement("div"); d.className="card";
+    var a=document.createElement("span"); a.className="n"; a.textContent=n;
+    var b=document.createElement("span"); b.className="k"; b.textContent=k;
+    d.appendChild(a); d.appendChild(b); c.appendChild(d);
+  }
+  card(s.sorted+" / "+s.total,"items sorted");
+  card(String(s.c[1]),"in Box 1 (do now)");
+  card(String(s.c[2]),"in Box 2 (schedule it)");
+  card(String(s.dep),"marked “it depends”");
+
+  var adv=$("#advice"); adv.innerHTML="";
+  if(s.sorted<3){ adv.innerHTML="<p>Sort a few items and observations will appear here.</p>"; return; }
+  var out=[];
+  if(s.c[1] >= Math.ceil(s.sorted*0.5)){
+    out.push("Half or more of your items landed in Box 1. When everything is urgent and important, the matrix stops sorting anything. Try re-reading each Box 1 item and asking what actually happens if it waits three days.");
+  }
+  if(s.c[2] <= 1 && s.sorted >= 6){
+    out.push("Almost nothing landed in Box 2. Box 2 is where long-term goals live — if it is empty, your week is being written entirely by deadlines other people set.");
+  }
+  var needs = state.items.filter(function(it){ return /^(Sleeping|Eating)$/.test(it.t); });
+  var lowNeeds = needs.filter(function(it){ return it.box===3 || it.box===4; });
+  if(lowNeeds.length){
+    out.push("You placed "+lowNeeds.map(function(i){return i.t.toLowerCase();}).join(" and ")+
+      " in a “not important” box. Worth sitting with: every other item on this list gets harder when that one is skipped.");
+  }
+  if(s.dep===0 && s.sorted>=8){
+    out.push("You marked nothing as “it depends,” which means you had a rule for every item. Pick the two you decided fastest and check whether the rule holds in a busy week.");
+  }
+  if(s.dep >= Math.ceil(s.sorted*0.6)){
+    out.push("Most items are flagged “it depends.” That is a defensible read — but write the condition in each one, or the flag does not help you decide anything on a Tuesday.");
+  }
+  var depNoWhy = state.items.filter(function(it){ return it.dep && !String(it.why||"").trim(); });
+  if(depNoWhy.length){
+    out.push(depNoWhy.length+" “it depends” item"+(depNoWhy.length===1?" has":"s have")+" no condition written down. Name what it depends on — that sentence is the actual answer.");
+  }
+  if(s.c[4]===0 && s.sorted>=8){
+    out.push("Nothing in Box 4. Either you are unusually well-defended, or some of what you called important is really just loud.");
+  }
+  if(s.unsorted){
+    out.push(s.unsorted+" item"+(s.unsorted===1?"":"s")+" still unsorted.");
+  }
+  if(!out.length) out.push("Your spread looks balanced across the four boxes, with reasons attached where you were unsure. Take that Box 2 list and put it on a calendar — that is the whole point of the exercise.");
+  var ul=document.createElement("ul");
+  out.forEach(function(t){var li=document.createElement("li");li.textContent=t;ul.appendChild(li);});
+  adv.appendChild(ul);
+}
+
+var liveTimer=null;
+function setLive(m){clearTimeout(liveTimer);liveTimer=setTimeout(function(){$("#live").textContent=m;},180);}
+function renderOutputs(){ renderQuadrants(); renderPattern(); save(); }
+function renderAll(){ buildList(); renderOutputs(); }
+
+function summaryText(){
+  var s=counts(), L=[];
+  L.push("PRIORITIZING MATRIX SUMMARY");
+  L.push("");
+  L.push("ASSIGNMENTS  (* = it depends)");
+  state.items.forEach(function(it,i){
+    L.push("  "+(i+1)+". ["+(it.box?"Box "+it.box:"unsorted")+"]"+(it.dep?" *":"")+" "+it.t+
+      (it.custom?"  (my own)":"") + (it.dep&&it.why?"\n       depends on: "+it.why:""));
+  });
+  L.push("");
+  L.push("BY BOX");
+  [1,2,3,4].forEach(function(b){
+    var names=state.items.filter(function(it){return it.box===b;}).map(function(it){return it.t+(it.dep?" *":"");});
+    var t={1:"Box 1 — urgent and important (do now)",2:"Box 2 — important, not urgent (schedule)",
+           3:"Box 3 — not important, not urgent (later or never)",4:"Box 4 — urgent, not important (delegate)"}[b];
+    L.push("  "+t+": "+(names.length?names.length:"0"));
+    names.forEach(function(n){ L.push("     - "+n); });
+  });
+  L.push("");
+  L.push("COUNTS: Box1 "+s.c[1]+" | Box2 "+s.c[2]+" | Box3 "+s.c[3]+" | Box4 "+s.c[4]+
+         " | unsorted "+s.unsorted+" | it-depends "+s.dep);
+  L.push("");
+  L.push("REFLECTION 1 — Hardest placement and what it says about 'important'");
+  L.push("  "+(state.take.trim()||"(not answered)"));
+  L.push("");
+  L.push("REFLECTION 2 — One Box 4 to hand off, one Box 2 to protect");
+  L.push("  "+(state.act.trim()||"(not answered)"));
+  return L.join("\n");
+}
+function setSaveStatus(m,t){var e=$("#save-status");e.textContent=m;if(t)e.setAttribute("data-tone",t);else e.removeAttribute("data-tone");}
+function download(n,t){var b=new Blob([t],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");
+  a.href=u;a.download=n;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u);},2000);}
+function copyToClipboard(text){
+  function fb(){var ta=document.createElement("textarea");ta.value=text;ta.setAttribute("readonly","");
+    ta.style.position="fixed";ta.style.top="-1000px";document.body.appendChild(ta);ta.select();
+    var ok=false;try{ok=document.execCommand("copy");}catch(e){}document.body.removeChild(ta);
+    if(ok)setSaveStatus("Summary copied. Paste it into your Canvas submission.","ok");
+    else setSaveStatus("This browser blocked copying. Use Download save file instead.","warn");}
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(function(){
+    setSaveStatus("Summary copied. Paste it into your Canvas submission.","ok");},fb);}else fb();
+}
+
+function init(){
+  state.items=fresh();
+  load();
+  if(!state.items.length) state.items=fresh();
+  $("#q-take").value=state.take||"";
+  $("#q-act").value=state.act||"";
+  renderAll();
+  if(!storageOK) setSaveStatus("This page cannot store data in your browser here (common inside an LMS frame). Use Download save file before you close the page.","warn");
+
+  $("#q-take").addEventListener("input",function(){state.take=this.value;save();});
+  $("#q-act").addEventListener("input",function(){state.act=this.value;save();});
+
+  function addItem(){
+    var v=$("#new-item").value.trim();
+    if(!v){ setLive("Type a task before adding it."); $("#new-item").focus(); return; }
+    state.items.push({t:v,k:"",box:null,dep:false,why:"",custom:true});
+    $("#new-item").value="";
+    renderAll();
+    setLive("Added “"+v+"”. Choose a box for it. "+headline());
+    var groups=document.querySelectorAll("fieldset.boxes");
+    var last=groups[groups.length-1];
+    if(last){ var r=last.querySelector("input"); if(r) r.focus(); }
+  }
+  $("#btn-add").addEventListener("click",addItem);
+  $("#new-item").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); addItem(); } });
+
+  $("#btn-print").addEventListener("click",function(){window.print();});
+  $("#btn-copy").addEventListener("click",function(){copyToClipboard(summaryText());});
+  $("#btn-save").addEventListener("click",function(){
+    download("prioritizing-matrix.json",JSON.stringify({tool:"prioritizing-matrix",version:1,data:state},null,2));
+    setSaveStatus("Save file downloaded. Keep it somewhere you will find it again.","ok");});
+  $("#btn-load").addEventListener("click",function(){$("#file-input").click();});
+  $("#file-input").addEventListener("change",function(){
+    var f=this.files&&this.files[0]; if(!f)return;
+    var fr=new FileReader();
+    fr.onload=function(){
+      try{
+        var o=JSON.parse(fr.result); var d=(o&&o.data)?o.data:o;
+        if(!d||!Array.isArray(d.items)||!d.items.length) throw new Error("bad");
+        state={items:d.items,take:d.take||"",act:d.act||""};
+        $("#q-take").value=state.take; $("#q-act").value=state.act;
+        renderAll(); setSaveStatus("Save file loaded.","ok"); setLive("Save file loaded. "+headline());
+      }catch(e){ setSaveStatus("That file could not be read. Choose the .json file this tool created.","warn"); }
+    };
+    fr.readAsText(f); this.value="";
+  });
+  $("#btn-reset").addEventListener("click",function(){
+    if(!window.confirm("Clear all box assignments, your own added items, and both reflections? This cannot be undone.")) return;
+    state={items:fresh(),take:"",act:""};
+    $("#q-take").value=""; $("#q-act").value="";
+    renderAll(); setSaveStatus("Everything cleared.","ok"); setLive("All assignments cleared.");
+  });
+}
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init); else init();
+})();
+</script>
+</body>
+</html>

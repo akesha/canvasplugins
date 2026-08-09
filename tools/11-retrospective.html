@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retrospective with Teeth — Time Management Module</title>
+<style>
+:root{
+  --ink:#16181d;--ink-soft:#3d424d;--line:#8b909b;--line-soft:#c9cdd6;
+  --bg:#fff;--bg-soft:#f4f5f8;--focus:#0b3d91;--accent:#0b3d91;
+  --good:#1f5e46;--warnc:#8a5200;--bad:#8c1c2b;--info:#1b4f8c;
+  --good-bg:#e7f4ea;--warn-bg:#fdf3e0;--bad-bg:#fbe9eb;--info-bg:#e8eefb;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:1rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .35rem}
+h2{font-size:1.2rem;margin:2rem 0 .5rem;padding-bottom:.3rem;border-bottom:2px solid var(--line-soft)}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+p{margin:.5rem 0}
+a{color:var(--accent)}
+code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+  background:var(--bg-soft);padding:.05em .35em;border-radius:3px;border:1px solid var(--line-soft)}
+.lede{color:var(--ink-soft);max-width:70ch;margin-bottom:1rem}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--accent);padding:.6rem 1rem;z-index:100;border:2px solid var(--accent)}
+.skip:focus{left:.5rem;top:.5rem}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:3px}
+
+details.help,details.panel{border:1px solid var(--line-soft);border-radius:8px;padding:.25rem .75rem;background:var(--bg-soft);margin:1rem 0}
+details.help summary,details.panel summary{cursor:pointer;font-weight:600;padding:.55rem 0;min-height:24px}
+details.help ul,details.help ol,details.panel ul,details.panel ol{margin:.25rem 0 .75rem;padding-left:1.3rem}
+details.help li,details.panel li{margin:.35rem 0}
+details.panel{background:var(--info-bg);border-color:var(--info)}
+details.panel table{width:100%;border-collapse:collapse;margin:.5rem 0 .75rem;font-size:.9rem;background:#fff}
+details.panel th,details.panel td{border:1px solid var(--line-soft);padding:.35rem .5rem;text-align:left}
+details.panel thead th{background:var(--bg-soft)}
+
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 1rem;padding:.5rem 1rem 1rem}
+legend{font-weight:700;padding:0 .4rem}
+.field{display:flex;flex-direction:column;gap:.25rem;margin:.5rem 0}
+.field label,label.lbl{font-weight:600;font-size:.95rem}
+.row{display:flex;flex-wrap:wrap;gap:.9rem;align-items:flex-end}
+input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{
+  font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);
+  border-radius:6px;padding:.45rem .55rem;min-height:44px;max-width:100%}
+input[type=number]{width:7rem}
+textarea{min-height:5rem;width:100%;resize:vertical}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;flex:0 0 24px;margin:0;cursor:pointer}
+.hint{font-size:.85rem;color:var(--ink-soft)}
+.check{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;font-weight:600;font-size:.92rem;cursor:pointer}
+
+.btn{font:inherit;font-weight:600;cursor:pointer;min-height:44px;padding:.5rem 1rem;
+  border:2px solid var(--accent);border-radius:8px;background:#fff;color:var(--accent)}
+.btn:hover{background:var(--info-bg)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#092e6d}
+.btn-quiet{border-color:var(--line);color:var(--ink)}
+.btn-quiet:hover{background:var(--bg-soft)}
+.btn-sm{min-height:32px;min-width:32px;padding:.2rem .55rem;font-size:.85rem}
+.btn-danger{border-color:var(--bad);color:var(--bad)}
+.btn-danger:hover{background:var(--bad-bg)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+
+table.data{border-collapse:collapse;width:100%;font-size:.95rem;background:#fff}
+table.data caption{text-align:left;padding:.4rem 0;font-weight:600;color:var(--ink-soft);font-size:.9rem}
+table.data th,table.data td{border:1px solid var(--line-soft);padding:.4rem .55rem;text-align:left;vertical-align:middle}
+table.data thead th{background:var(--bg-soft)}
+table.data td.num,table.data th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.data tr.sum td,table.data tr.sum th{font-weight:700;background:var(--bg-soft)}
+.tscroll{overflow-x:auto;border:1px solid var(--line-soft);border-radius:8px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem;margin:.75rem 0}
+.card{border:1px solid var(--line-soft);border-radius:8px;padding:.6rem .8rem;background:var(--bg-soft)}
+.card .n{font-size:1.5rem;font-weight:800;display:block;line-height:1.2}
+.card .k{font-size:.85rem;color:var(--ink-soft)}
+.card[data-tone=good]{border-color:var(--good);background:var(--good-bg)}
+.card[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.card[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+
+.advice{border:2px solid var(--line-soft);border-radius:8px;padding:.75rem 1rem;background:#fff}
+.advice ul{margin:.4rem 0 0;padding-left:1.2rem}
+.advice li{margin:.4rem 0}
+.advice li.warn::marker{content:"! "}
+.tag{display:inline-block;font-size:.75rem;font-weight:800;padding:.1rem .45rem;border-radius:4px;
+  border:1px solid rgba(0,0,0,.35);color:#fff;white-space:nowrap;vertical-align:1px}
+.tag-good{background:var(--good)} .tag-warn{background:var(--warnc)}
+.tag-bad{background:var(--bad)} .tag-info{background:var(--info)} .tag-grey{background:#4a4f5a}
+
+.status{margin:1rem 0;padding:.65rem .85rem;border-radius:8px;border:2px solid var(--line-soft);
+  background:var(--bg-soft);font-size:.95rem;min-height:24px}
+.status[data-tone=ok]{border-color:var(--good);background:var(--good-bg)}
+.status[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.status[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.bar-track{background:var(--bg-soft);border:1px solid var(--line-soft);border-radius:5px;height:14px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent)}
+.minibar{display:block;height:9px;border-radius:5px;background:var(--accent);min-width:2px;margin-top:3px}
+
+footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--line-soft);font-size:.85rem;color:var(--ink-soft)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  @page{margin:14mm}
+  body{padding:0;font-size:11px}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .noprint,details.help,details.panel,.actions,.status,.btn,.skip{display:none!important}
+  .lede{font-size:10px}
+  h2{page-break-after:avoid;margin:.8rem 0 .3rem}
+  .tscroll{overflow:visible;border:0}
+  table.data{page-break-inside:auto}
+  table.data tr{page-break-inside:avoid}
+  table.data th,table.data td{padding:.15rem .35rem}
+  input[type=text],input[type=number],input[type=date],select{border:0;padding:0;min-height:0;
+    -webkit-appearance:none;appearance:none}
+  textarea{border:1px solid #999;min-height:3rem}
+  .card{page-break-inside:avoid}
+  ::placeholder{color:transparent!important}
+}
+
+.item-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;border:1px solid var(--line-soft);
+  border-radius:8px;padding:.45rem .6rem;margin:0 0 .45rem;background:#fff}
+.item-row.flagged{border-color:var(--warnc);background:var(--warn-bg)}
+.item-row .grow{flex:1 1 20rem;min-width:11rem}
+.item-row .who{flex:0 1 10rem;min-width:8rem;width:10rem}
+.item-row .when{flex:0 0 11rem}
+.item-row select{flex:0 0 11rem;min-width:9rem}
+.item-meta{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:.4rem;align-items:baseline;
+  font-size:.85rem;color:var(--ink-soft)}
+.sub-lead{margin:.2rem 0 .5rem}
+.mini-wrap{display:block;width:100%;max-width:120px}
+.stat-line{font-variant-numeric:tabular-nums;font-weight:700}
+@media print{
+  .item-row{page-break-inside:avoid;padding:.15rem .3rem;margin-bottom:.12rem}
+  .btn-danger,.add-bar{display:none!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main-work">Skip to the retrospective</a>
+<div class="wrap">
+
+<header>
+  <h1>Retrospective with Teeth</h1>
+  <p class="lede">Most retrospectives produce a warm feeling and a list nobody reads again. This one starts with the numbers so the conversation has something to argue with, forces every proposed change to carry a name and a date, and then makes you report back on what you actually did about last period's list.</p>
+</header>
+
+<details class="help">
+  <summary>How to use this tool</summary>
+  <ol>
+    <li>Fill in the numbers for the period that just ended — what you committed to, what you finished, what you estimated in hours and what it really took. The tool computes completion rate, estimate ratio and carry-over.</li>
+    <li>Add items to the three lists: what worked, what did not, and what you will change.</li>
+    <li>Every change item needs an <strong>owner</strong> and a <strong>by-when date</strong>. Anything missing either gets tagged <span class="tag tag-warn">a wish, not an action</span>. That tag is the whole point of the tool.</li>
+    <li>Work through the carry-over section — last period's changes, each with an honest status. This is the part real teams skip, and skipping it is why their retros stop mattering.</li>
+    <li>When the period is over, use <strong>Archive this period</strong>. Your change list becomes next period's carry-over list automatically, so you cannot quietly forget it.</li>
+  </ol>
+  <p><strong>The test that matters:</strong> if someone read only your change list, could they tell who would be embarrassed if it did not happen, and on what date? If not, you wrote a mood, not a plan.</p>
+  <p>Every control is a button, a select or a form field. Nothing requires dragging or a mouse.</p>
+</details>
+
+<details class="panel">
+  <summary>How this maps to Jira and similar trackers</summary>
+  <table>
+    <caption class="visually-hidden">Mapping between this tool and common tracker vocabulary</caption>
+    <thead><tr><th scope="col">Here</th><th scope="col">Jira</th><th scope="col">What people say out loud</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Period</th><td>Sprint (Scrum board) or a date range on a Kanban board</td><td>"this sprint", "the iteration"</td></tr>
+      <tr><th scope="row">Committed</th><td>Sprint scope at start, shown on the Sprint Report</td><td>"what we pulled in"</td></tr>
+      <tr><th scope="row">Completed</th><td>Completed Issues; the points total is your velocity</td><td>"we did 14 points"</td></tr>
+      <tr><th scope="row">Carry-over</th><td>Issues Not Completed, rolled to the next sprint</td><td>"spillover", "it rolls"</td></tr>
+      <tr><th scope="row">Hours estimated / spent</th><td>Original Estimate vs. Time Spent (worklogs)</td><td>"the estimate was garbage"</td></tr>
+      <tr><th scope="row">Change with owner and date</th><td>Its own issue, assigned, with a due date</td><td>"action item"</td></tr>
+    </tbody>
+  </table>
+  <h3>Sprint report</h3>
+  <p>Jira's sprint report lists what was completed, what was not, and — the line people skip — what was <em>added after the sprint started</em>. Scope change is usually the real story. A team that "missed the sprint" often hit everything it planned and then absorbed three urgent items nobody counted.</p>
+  <h3>Velocity, and why comparing it between teams is meaningless</h3>
+  <p>Velocity is the number of story points a team completes per sprint, usually reported as a rolling average of the last three to five. It is useful for one thing: that team forecasting its own next few sprints.</p>
+  <p>Points are a local currency. Each team calibrates its own sense of what a 3 is, against its own codebase, its own on-call load, its own definition of done. There is no exchange rate. Team A doing 40 and Team B doing 20 tells you nothing about either — and when a manager starts ranking teams by velocity, the number inflates within about two sprints, because inflating it is far easier than shipping more. You will see this happen. Say so carefully, but say so.</p>
+  <h3>Burndown charts</h3>
+  <p>A burndown plots remaining work against days left, with a straight "ideal" line for reference. Real burndowns are stair-shaped, because work completes in lumps. Two patterns are worth reading: a flat line that falls off a cliff on the last two days means everything was finished at once, which usually means everything was <em>started</em> at once; and a line that jumps <em>up</em> mid-sprint means scope was added. Some teams prefer a burn-<em>up</em> chart precisely because it shows scope as its own line instead of hiding it.</p>
+  <h3>How retrospectives actually get run</h3>
+  <p>Typically 45 to 90 minutes at the end of a sprint, with a facilitator who is often not the manager. Common formats: start / stop / continue; mad / sad / glad; the 4Ls (liked, learned, lacked, longed for). The format matters much less than people think.</p>
+  <p>Honest version: a large share of teams run retros as ritual. The same three complaints appear every time, nothing changes, attendance drifts, and eventually someone proposes doing them monthly instead — which is how a retro dies. Two things separate the ones that work. First, they leave with a very small number of changes — one or two, not eight — each with a named owner and a date. Second, they open the <em>next</em> retro by reading those out loud and saying what happened to each. That second habit is what this tool is built around, and it is the one almost nobody does.</p>
+  <p>One more piece of vocabulary you will hear: <em>blameless</em>. It does not mean nobody is accountable. It means the question is "what about our system let this happen" rather than "whose fault was it" — because in a room where the answer might be your name, people stop reporting problems, and then you lose the data.</p>
+</details>
+
+<main id="main-work">
+
+<section aria-labelledby="numbers-h">
+  <h2 id="numbers-h">1. The numbers for the period just ended</h2>
+  <p class="sub-lead">Fill these in before the discussion, not after. A retro that starts from memory becomes a retro about whoever remembers most confidently.</p>
+  <fieldset>
+    <legend>Period</legend>
+    <div class="row">
+      <div class="field" style="flex:1 1 16rem">
+        <label for="p-name">Period name</label>
+        <input type="text" id="p-name" maxlength="60" placeholder="e.g. Sprint 16">
+      </div>
+      <div class="field">
+        <label for="p-start">Start date</label>
+        <input type="date" id="p-start">
+      </div>
+      <div class="field">
+        <label for="p-end">End date</label>
+        <input type="date" id="p-end">
+      </div>
+      <div class="field">
+        <label for="p-unit">Counting in</label>
+        <select id="p-unit">
+          <option value="tasks">Tasks</option>
+          <option value="points">Story points</option>
+        </select>
+      </div>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>What was committed and what landed</legend>
+    <div class="row">
+      <div class="field">
+        <label for="p-committed">Committed at the start</label>
+        <input type="number" id="p-committed" min="0" step="1" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="p-completed">Completed by the end</label>
+        <input type="number" id="p-completed" min="0" step="1" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="p-est">Hours estimated</label>
+        <input type="number" id="p-est" min="0" step="0.5">
+      </div>
+      <div class="field">
+        <label for="p-act">Hours actually spent</label>
+        <input type="number" id="p-act" min="0" step="0.5">
+      </div>
+    </div>
+    <p class="hint">Count in whichever unit you chose above, and use the same unit every period or the trend is noise. Hours spent means hours actually worked on this scope, including the debugging you did not plan for.</p>
+  </fieldset>
+  <div class="cards" id="num-cards"></div>
+</section>
+
+<section aria-labelledby="retro-h">
+  <h2 id="retro-h">2. The retro</h2>
+
+  <h3 id="worked-h">What worked — keep doing it</h3>
+  <p class="sub-lead">Be specific enough that someone could repeat it on purpose. "Good teamwork" is not repeatable; "we paired on the migration script for two hours instead of reviewing it afterwards" is.</p>
+  <div id="list-worked" role="group" aria-labelledby="worked-h"></div>
+  <div class="actions add-bar">
+    <button type="button" class="btn" id="btn-add-worked">Add something that worked</button>
+  </div>
+
+  <h3 id="didnt-h">What did not — stop it or fix it</h3>
+  <p class="sub-lead">Name the thing, not the person. The useful form is "what about how we work made this likely".</p>
+  <div id="list-didnt" role="group" aria-labelledby="didnt-h"></div>
+  <div class="actions add-bar">
+    <button type="button" class="btn" id="btn-add-didnt">Add something that did not work</button>
+  </div>
+
+  <h3 id="change-h">What we will change next period</h3>
+  <p class="sub-lead">This is the list with teeth. Every item needs one named owner and one date. Keep it to one or two items — a retro that produces eight changes produces none.</p>
+  <div id="list-change" role="group" aria-labelledby="change-h"></div>
+  <div class="actions add-bar">
+    <button type="button" class="btn" id="btn-add-change">Add a change</button>
+  </div>
+</section>
+
+<section aria-labelledby="carry-h">
+  <h2 id="carry-h">3. Carry-over accountability</h2>
+  <p class="sub-lead">Last period's changes, each with an honest status and one line on why. Archiving a period copies its change list here automatically. This section is the credibility of the whole exercise: a team that never checks its own action items is holding a support group, not a retrospective.</p>
+  <div id="list-carry" role="group" aria-labelledby="carry-h"></div>
+  <div class="actions add-bar">
+    <button type="button" class="btn" id="btn-add-carry">Add a carry-over item</button>
+  </div>
+  <p class="hint">Follow-through counts <strong>done</strong> as one and <strong>partly</strong> as a half. <strong>Dropped</strong> counts as zero — dropping a change on purpose is a legitimate decision, but it is still a change that did not happen, and pretending otherwise is how the number stops meaning anything.</p>
+</section>
+
+<p class="status" id="live" role="status" aria-live="polite">Fill in the numbers, then add items to the three lists.</p>
+
+<section aria-labelledby="read-h">
+  <h2 id="read-h">What this retro says</h2>
+  <div class="cards" id="cards"></div>
+  <div class="advice" id="advice"><p>Enter the period numbers and a few retro items, and observations will appear here.</p></div>
+</section>
+
+<section aria-labelledby="hist-h">
+  <h2 id="hist-h">4. History and trend</h2>
+  <div class="tscroll">
+    <table class="data" id="hist-table">
+      <caption>Completed periods, oldest first. The current period is shown last and marked in progress until you archive it.</caption>
+      <thead>
+        <tr>
+          <th scope="col">Period</th>
+          <th scope="col">Dates</th>
+          <th scope="col" class="num">Committed</th>
+          <th scope="col" class="num">Completed</th>
+          <th scope="col" class="num">Completion rate</th>
+          <th scope="col" class="num">Estimate ratio</th>
+          <th scope="col" class="num">Follow-through</th>
+        </tr>
+      </thead>
+      <tbody id="hist-body"></tbody>
+    </table>
+  </div>
+  <div class="actions add-bar">
+    <button type="button" class="btn btn-primary" id="btn-archive">Archive this period and start a new one</button>
+    <button type="button" class="btn btn-quiet" id="btn-example">Load an example</button>
+  </div>
+  <p class="hint">Archiving stores the current period, copies its change list into the carry-over section of the new period, clears the working fields and suggests the next period's name and dates. Nothing is deleted.</p>
+</section>
+
+<section aria-labelledby="note-h">
+  <h2 id="note-h">One more question</h2>
+  <div class="field">
+    <label for="reflect">What was true this period that nobody said out loud? And what would have to change — in the meeting, in the room, in who is listening — for it to be sayable next time?</label>
+    <textarea id="reflect"></textarea>
+  </div>
+  <p class="hint">The numbers above cannot reach this. The gap between what a team knows and what it says in the retro is usually where the real problem lives.</p>
+</section>
+
+<section aria-labelledby="save-h" class="noprint">
+  <h2 id="save-h">Keep your work</h2>
+  <p>This tool remembers your work in this browser on this device. Nothing is sent anywhere.</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="btn-print">Print / Save as PDF</button>
+    <button type="button" class="btn" id="btn-copy">Copy summary to clipboard</button>
+    <button type="button" class="btn" id="btn-save">Download save file</button>
+    <button type="button" class="btn" id="btn-load">Open save file</button>
+    <button type="button" class="btn btn-quiet" id="btn-reset">Clear everything</button>
+    <input type="file" id="file-input" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true">
+  </div>
+  <p class="status" id="save-status" role="status" aria-live="polite">Autosave is on.</p>
+</section>
+
+</main>
+<footer><p>Retrospective with Teeth — Time Management module. Built to WCAG 2.2 AA. All work stays on your own device.</p></footer>
+</div>
+
+<script>
+/* Shared kit for the Time Management interactive tools.
+   Exposes window.TMW. Every tool supplies its own state shape and summary text. */
+var TMW = (function(){
+"use strict";
+
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+
+var storageOK = (function(){
+  try{ window.localStorage.setItem("__tmw","1"); window.localStorage.removeItem("__tmw"); return true; }
+  catch(e){ return false; }
+})();
+
+function el(tag,cls,text){
+  var n=document.createElement(tag);
+  if(cls) n.className=cls;
+  if(text!==undefined && text!==null) n.textContent=String(text);
+  return n;
+}
+function clear(node){ while(node && node.firstChild) node.removeChild(node.firstChild); }
+
+/* ---- announcements ---- */
+var liveTimer=null;
+function live(msg){
+  var node=$("#live"); if(!node) return;
+  clearTimeout(liveTimer);
+  liveTimer=setTimeout(function(){ node.textContent=msg; },180);
+}
+function status(msg,tone){
+  var node=$("#save-status"); if(!node) return;
+  node.textContent=msg;
+  if(tone) node.setAttribute("data-tone",tone); else node.removeAttribute("data-tone");
+}
+
+/* ---- files ---- */
+function download(name,text,type){
+  var blob=new Blob([text],{type:type||"application/json"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); },2000);
+}
+function copy(text){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.setAttribute("readonly","");
+    ta.style.position="fixed"; ta.style.top="-1000px";
+    document.body.appendChild(ta); ta.select();
+    var ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+    status(ok ? "Summary copied. Paste it into your Canvas submission."
+              : "This browser blocked copying. Use Download save file instead.", ok?"ok":"warn");
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){
+      status("Summary copied. Paste it into your Canvas submission.","ok");
+    }, fallback);
+  } else { fallback(); }
+}
+
+/* ---- numbers ---- */
+function num(v,d){ var n=parseFloat(v); return isNaN(n) ? (d===undefined?0:d) : n; }
+function round(n,p){ var f=Math.pow(10,p===undefined?1:p); return Math.round(n*f)/f; }
+function plural(n,one,many){ return n+" "+(n===1?one:(many||one+"s")); }
+function vb(n,sing,plur){ return n===1?sing:plur; }
+function pad(n){ return (n<10?"0":"")+n; }
+function hm(mins){
+  mins=Math.round(mins);
+  var h=Math.floor(mins/60), m=mins%60;
+  return h ? h+"h "+pad(m)+"m" : m+"m";
+}
+function today(){
+  var d=new Date();
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function parseDate(s){
+  if(!s) return null;
+  var p=String(s).split("-");
+  if(p.length!==3) return null;
+  var d=new Date(+p[0], +p[1]-1, +p[2]);
+  return isNaN(d.getTime()) ? null : d;
+}
+function fmtDate(d){
+  if(!d) return "";
+  var days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  return days[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate();
+}
+function addDays(d,n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+
+/* ---- vague language detection, shared by several tools ---- */
+/* Words that are vague wherever they appear — used for goal statements. */
+var VAGUE_ANY=["better","more","improve","improved","some","stuff","things","various",
+  "asap","soon","a lot","effectively","efficiently","successfully","properly","regularly","consistently"];
+/* Openers that make a TASK name vague. Only checked at the start of a title, because
+   word sense matters: "review the draft" is vague, "the review panel" is not. */
+var VAGUE_LEAD=["work on","working on","look into","looking into","deal with","figure out",
+  "get started on","start on","think about","touch base on","dig into","flesh out","follow up on",
+  "understand","learn about","learn","familiarize","explore","research","review","study",
+  "continue","finish up","do","handle","address","prepare","organize","plan","discuss","consider"];
+
+function vagueWords(text){
+  var t=" "+String(text||"").toLowerCase().replace(/[^\w\s]/g," ")+" ";
+  var hits=[];
+  VAGUE_ANY.forEach(function(w){ if(t.indexOf(" "+w+" ")>-1) hits.push(w); });
+  return hits;
+}
+function vagueLead(text){
+  var t=String(text||"").toLowerCase().replace(/^\s+/,"");
+  var best=null;
+  VAGUE_LEAD.forEach(function(w){
+    if(t.indexOf(w)===0){
+      var after=t.charAt(w.length);
+      if(after==="" || after===" "){ if(!best || w.length>best.length) best=w; }
+    }
+  });
+  return best;
+}
+function hasNumber(text){ return /\d/.test(String(text||"")); }
+
+/* ---- export wiring ----
+   opts: {key, filename, tool, getState, setState, resetState, summary, afterLoad}
+*/
+function wire(opts){
+  var K=opts.key;
+
+  function save(){
+    if(!storageOK) return;
+    try{ localStorage.setItem(K, JSON.stringify(opts.getState())); }catch(e){}
+  }
+  function restore(){
+    if(!storageOK) return false;
+    try{
+      var raw=localStorage.getItem(K);
+      if(!raw) return false;
+      var o=JSON.parse(raw);
+      if(!o) return false;
+      opts.setState(o);
+      return true;
+    }catch(e){ return false; }
+  }
+
+  var printBtn=$("#btn-print"), copyBtn=$("#btn-copy"), saveBtn=$("#btn-save"),
+      loadBtn=$("#btn-load"), fileIn=$("#file-input"), resetBtn=$("#btn-reset");
+
+  if(printBtn) printBtn.addEventListener("click", function(){ window.print(); });
+  if(copyBtn)  copyBtn.addEventListener("click", function(){ copy(opts.summary()); });
+  if(saveBtn)  saveBtn.addEventListener("click", function(){
+    download(opts.filename, JSON.stringify({tool:opts.tool,version:1,data:opts.getState()},null,2));
+    status("Save file downloaded. Keep it somewhere you will find it again.","ok");
+  });
+  if(loadBtn && fileIn){
+    loadBtn.addEventListener("click", function(){ fileIn.click(); });
+    fileIn.addEventListener("change", function(){
+      var f=this.files && this.files[0];
+      this.value="";
+      if(!f) return;
+      var fr=new FileReader();
+      fr.onload=function(){
+        try{
+          var o=JSON.parse(fr.result);
+          var d=(o && o.data) ? o.data : o;
+          if(!d || typeof d!=="object") throw new Error("bad");
+          opts.setState(d);
+          save();
+          status("Save file loaded.","ok");
+          if(opts.afterLoad) opts.afterLoad();
+        }catch(e){
+          status("That file could not be read. Choose the .json file this tool created.","warn");
+        }
+      };
+      fr.readAsText(f);
+    });
+  }
+  if(resetBtn) resetBtn.addEventListener("click", function(){
+    if(!window.confirm(opts.resetPrompt || "Clear everything in this tool? This cannot be undone.")) return;
+    opts.resetState();
+    save();
+    status("Everything cleared.","ok");
+  });
+
+  if(!storageOK){
+    status("This page cannot store data in your browser here (common inside an LMS frame). Use Download save file before you close the page.","warn");
+  }
+
+  return { save:save, restore:restore };
+}
+
+return {
+  $:$, $$:$$, el:el, clear:clear,
+  storageOK:storageOK,
+  live:live, status:status,
+  download:download, copy:copy, wire:wire,
+  num:num, round:round, plural:plural, vb:vb, hm:hm, pad:pad,
+  today:today, parseDate:parseDate, fmtDate:fmtDate, addDays:addDays, daysBetween:daysBetween,
+  vagueWords:vagueWords, vagueLead:vagueLead, hasNumber:hasNumber
+};
+})();
+
+(function(){
+"use strict";
+var $=TMW.$, el=TMW.el, num=TMW.num, round=TMW.round;
+var nextId=1, store;
+
+var STATUS=[
+  {v:"",label:"— not reviewed yet —",score:null},
+  {v:"done",label:"Done",score:1},
+  {v:"partly",label:"Partly",score:0.5},
+  {v:"none",label:"Not started",score:0},
+  {v:"dropped",label:"Dropped",score:0}
+];
+
+function freshPeriod(){
+  return {name:"",start:"",end:"",unit:"tasks",committed:"",completed:"",
+          estHours:"",actHours:"",worked:[],didnt:[],changes:[],carry:[]};
+}
+var state={cur:freshPeriod(),history:[],reflect:""};
+
+function nid(){ return "i"+(nextId++); }
+function mkItem(text){ return {id:nid(),text:text||""}; }
+function mkChange(text,owner,by){ return {id:nid(),text:text||"",owner:owner||"",by:by||""}; }
+function mkCarry(text,owner,by,status,why){
+  return {id:nid(),text:text||"",owner:owner||"",by:by||"",status:status||"",why:why||""};
+}
+
+/* ---- computed numbers ---- */
+function unitWord(p,n){
+  var w = (p.unit==="points") ? "point" : "task";
+  return (n===undefined) ? w+"s" : TMW.plural(n,w);
+}
+function completion(p){
+  var c=num(p.committed,-1), d=num(p.completed,-1);
+  if(c<=0 || d<0) return null;
+  return d/c*100;
+}
+function ratio(p){
+  var e=num(p.estHours,-1), a=num(p.actHours,-1);
+  if(e<=0 || a<0) return null;
+  return a/e;
+}
+function carryCount(p){
+  var c=num(p.committed,-1), d=num(p.completed,-1);
+  if(c<0 || d<0) return null;
+  return Math.max(0,c-d);
+}
+function statusScore(v){
+  for(var i=0;i<STATUS.length;i++) if(STATUS[i].v===v) return STATUS[i].score;
+  return null;
+}
+function statusLabel(v){
+  for(var i=0;i<STATUS.length;i++) if(STATUS[i].v===v) return STATUS[i].label;
+  return "—";
+}
+function followFor(carry){
+  var n=0, s=0;
+  (carry||[]).forEach(function(c){
+    var sc=statusScore(c.status);
+    if(sc===null) return;
+    n++; s+=sc;
+  });
+  if(!n) return null;
+  return {rate:s/n*100, reviewed:n, total:(carry||[]).length};
+}
+function followOverall(){
+  var n=0, s=0;
+  allPeriods().forEach(function(p){
+    (p.carry||[]).forEach(function(c){
+      var sc=statusScore(c.status);
+      if(sc===null) return;
+      n++; s+=sc;
+    });
+  });
+  if(!n) return null;
+  return {rate:s/n*100, reviewed:n};
+}
+function allPeriods(){ return state.history.concat([state.cur]); }
+function pct(v){ return round(v,0)+"%"; }
+
+/* ---- flags ---- */
+function changeFlags(c){
+  var f=[], noOwner=!String(c.owner||"").trim(), noDate=!c.by;
+  if(noOwner||noDate){
+    var why;
+    if(noOwner&&noDate) why="No owner and no date. An intention that nobody owns and nothing dates has about the same effect as not having written it down.";
+    else if(noOwner) why="No owner. “The team” is not an owner — name the one person who will be asked about this in four weeks.";
+    else why="No date. Without a by-when there is never a moment at which anyone notices it did not happen.";
+    f.push({t:"a wish, not an action",c:"warn",why:why});
+  }
+  var v=TMW.vagueLead(c.text);
+  if(v) f.push({t:"vague",c:"warn",why:"starts with “"+v+"” — that names an activity, not a change anyone could confirm happened"});
+  return f;
+}
+
+/* ---- generic row plumbing ---- */
+function textInput(cls,value,aria,ph,oninput){
+  var i=el("input",cls);
+  i.type="text"; i.value=value||""; i.maxLength=180;
+  i.setAttribute("aria-label",aria);
+  if(ph) i.placeholder=ph;
+  i.addEventListener("input",oninput);
+  return i;
+}
+function removeBtn(aria,onclick){
+  var b=el("button","btn btn-sm btn-danger","Remove");
+  b.type="button";
+  b.setAttribute("aria-label",aria);
+  b.addEventListener("click",onclick);
+  return b;
+}
+function shortOf(t,fallback){
+  t=String(t||"").trim();
+  return t ? (t.length>40 ? t.slice(0,40)+"…" : t) : fallback;
+}
+
+function renderSimple(hostSel,arr,noun,ph,empty){
+  var host=$(hostSel);
+  TMW.clear(host);
+  if(!arr.length){ host.appendChild(el("p","hint",empty)); return; }
+  arr.forEach(function(it,i){
+    var row=el("div","item-row");
+    row.appendChild(textInput("grow",it.text,noun+" "+(i+1),ph,function(){
+      it.text=this.value; soft();
+    }));
+    row.appendChild(removeBtn("Remove "+noun.toLowerCase()+" "+(i+1)+": "+shortOf(it.text,"empty item"),function(){
+      arr.splice(i,1); renderAll(); TMW.live(noun+" removed.");
+    }));
+    host.appendChild(row);
+  });
+}
+
+function renderChanges(){
+  var host=$("#list-change"), arr=state.cur.changes;
+  TMW.clear(host);
+  if(!arr.length){
+    host.appendChild(el("p","hint","No changes yet. If the “did not work” list has anything in it, this list should not stay empty."));
+    return;
+  }
+  arr.forEach(function(c,i){
+    var row=el("div","item-row");
+    var meta=el("div","item-meta");
+    function paint(){
+      var f=changeFlags(c);
+      TMW.clear(meta);
+      if(f.length){
+        row.className="item-row flagged";
+        f.forEach(function(x){
+          meta.appendChild(el("span","tag tag-"+x.c,x.t));
+          meta.appendChild(el("span",null,x.why));
+        });
+      } else {
+        row.className="item-row";
+        meta.appendChild(el("span","tag tag-good","owned"));
+        meta.appendChild(el("span",null,String(c.owner).trim()+" has this by "+c.by+"."));
+      }
+    }
+    row.appendChild(textInput("grow",c.text,"Change "+(i+1),"e.g. Split any story over 5 points before it enters the sprint",function(){
+      c.text=this.value; paint(); soft();
+    }));
+    row.appendChild(textInput("who",c.owner,"Owner of change "+(i+1),"Owner",function(){
+      c.owner=this.value; paint(); soft();
+    }));
+    var d=el("input","when");
+    d.type="date"; d.value=c.by||"";
+    d.setAttribute("aria-label","By-when date for change "+(i+1));
+    d.addEventListener("change",function(){ c.by=this.value; paint(); soft(); });
+    row.appendChild(d);
+    row.appendChild(removeBtn("Remove change "+(i+1)+": "+shortOf(c.text,"empty change"),function(){
+      arr.splice(i,1); renderAll(); TMW.live("Change removed.");
+    }));
+    row.appendChild(meta);
+    paint();
+    host.appendChild(row);
+  });
+}
+
+function renderCarry(){
+  var host=$("#list-carry"), arr=state.cur.carry;
+  TMW.clear(host);
+  if(!arr.length){
+    host.appendChild(el("p","hint","Nothing carried over. If this is your first recorded period that is expected — otherwise, last period's changes belong here."));
+    return;
+  }
+  arr.forEach(function(c,i){
+    var row=el("div","item-row");
+    row.appendChild(textInput("grow",c.text,"Carry-over item "+(i+1),"What was promised last period",function(){
+      c.text=this.value; soft();
+    }));
+    var sid="carry-status-"+c.id;
+    var lab=el("label","visually-hidden","Status of carry-over item "+(i+1));
+    lab.setAttribute("for",sid);
+    var sel=el("select"); sel.id=sid;
+    STATUS.forEach(function(s){
+      var o=el("option",null,s.label);
+      o.value=s.v;
+      if(c.status===s.v) o.selected=true;
+      sel.appendChild(o);
+    });
+    sel.addEventListener("change",function(){ c.status=this.value; soft(); });
+    row.appendChild(lab); row.appendChild(sel);
+    row.appendChild(textInput("grow",c.why,"Why, for carry-over item "+(i+1),"One line: why it went that way",function(){
+      c.why=this.value; soft();
+    }));
+    row.appendChild(removeBtn("Remove carry-over item "+(i+1)+": "+shortOf(c.text,"empty item"),function(){
+      arr.splice(i,1); renderAll(); TMW.live("Carry-over item removed.");
+    }));
+    if(String(c.owner||"").trim()){
+      var meta=el("div","item-meta");
+      meta.appendChild(el("span","tag tag-info","owner"));
+      meta.appendChild(el("span",null,String(c.owner).trim()+(c.by?" — was due "+c.by:" — no date was set")));
+      row.appendChild(meta);
+    }
+    host.appendChild(row);
+  });
+}
+
+/* ---- cards ---- */
+function card(host,n,k,tone){
+  var d=el("div","card");
+  if(tone) d.setAttribute("data-tone",tone);
+  d.appendChild(el("span","n",n));
+  d.appendChild(el("span","k",k));
+  host.appendChild(d);
+}
+
+function renderNumbers(){
+  var p=state.cur, host=$("#num-cards");
+  TMW.clear(host);
+  var cr=completion(p), r=ratio(p), co=carryCount(p);
+  if(cr===null) card(host,"—","completion rate (needs committed and completed)");
+  else card(host,pct(cr),"completion rate — "+(cr>=85?"on plan":(cr>=70?"a bit short":"well short of the commitment")),
+    cr>=85?"good":(cr>=70?"warn":"bad"));
+  if(r===null) card(host,"—","estimate ratio (needs both hour figures)");
+  else card(host,round(r,2)+"×","actual ÷ estimated — "+(r>1.1?"the work ran over":(r<0.9?"the work ran under":"close to the estimate")),
+    (r>=0.9&&r<=1.1)?"good":"warn");
+  if(co===null) card(host,"—","carry-over (needs committed and completed)");
+  else card(host,String(round(co,1)),"carry-over "+unitWord(p)+" — "+(co>0?"start next period in debt":"nothing owed forward"),
+    co>0?"warn":"good");
+  var hrs=num(p.actHours,-1);
+  if(hrs>=0) card(host,round(hrs,1)+" h","hours actually spent");
+}
+
+/* ---- analysis ---- */
+function ratioSeries(){
+  var out=[];
+  allPeriods().forEach(function(p){
+    var r=ratio(p);
+    if(r!==null) out.push({name:p.name||"(unnamed period)",r:r});
+  });
+  return out;
+}
+function completionSeries(){
+  var out=[];
+  allPeriods().forEach(function(p){
+    var c=completion(p);
+    if(c!==null) out.push({name:p.name||"(unnamed period)",c:c});
+  });
+  return out;
+}
+function recordedPeriods(){
+  var n=0;
+  allPeriods().forEach(function(p){
+    if(completion(p)!==null || ratio(p)!==null) n++;
+  });
+  return n;
+}
+
+function renderAnalysis(){
+  var p=state.cur, host=$("#cards");
+  TMW.clear(host);
+  var fo=followOverall(), fc=followFor(p.carry);
+  if(fo===null) card(host,"—","follow-through (no carry-over item has a status yet)");
+  else card(host,pct(fo.rate),"follow-through across all periods — "+
+    (fo.rate>=70?"changes mostly happen":(fo.rate>=50?"about half of changes happen":"most changes never happen")),
+    fo.rate>=70?"good":(fo.rate>=50?"warn":"bad"));
+  if(fc!==null) card(host,pct(fc.rate),"follow-through this period ("+fc.reviewed+" of "+fc.total+" reviewed)",
+    fc.rate>=70?"good":(fc.rate>=50?"warn":"bad"));
+  var nc=p.changes.length;
+  card(host,String(nc),"changes committed to next period"+
+    (nc===0?" — a retro that changes nothing is a status meeting":(nc>3?" — too many to land":(nc===3?" — at the limit":""))),
+    (nc===0||nc>3)?"warn":(nc===3?null:"good"));
+  card(host,String(recordedPeriods()),"periods with numbers recorded");
+
+  var adv=$("#advice");
+  TMW.clear(adv);
+  var out=[];
+
+  /* 1. did-not-work list populated but no changes */
+  if(state.cur.didnt.length && !state.cur.changes.length){
+    out.push({w:true,t:"You listed "+TMW.plural(state.cur.didnt.length,"thing")+" that did not work and committed to no changes. That is the most common way a retrospective dies: the problem gets named, everyone agrees, and nothing is different next period. Pick one — just one — and give it an owner and a date."});
+  }
+
+  /* 2. unowned or undated changes */
+  var wishes=0, vagueC=0;
+  state.cur.changes.forEach(function(c){
+    var f=changeFlags(c);
+    if(f.some(function(x){return x.t==="a wish, not an action";})) wishes++;
+    if(f.some(function(x){return x.t==="vague";})) vagueC++;
+  });
+  if(wishes) out.push({w:true,t:TMW.plural(wishes,"change")+" on your list "+(wishes===1?"has":"have")+" no owner, no date, or neither. Those will not survive contact with next period. A change with a name and a date on it gets asked about; one without gets remembered fondly and never done."});
+  if(vagueC) out.push({w:true,t:vagueC+(vagueC===1?" change starts":" changes start")+" with an activity verb — something like “review,” “discuss” or “look into.” Those name a meeting, not a change. Rewrite them as the observable difference: not “discuss estimation,” but “no story enters the sprint above 5 points without being split first.”"});
+
+  /* 3. estimate ratio biased in one direction */
+  var rs=ratioSeries();
+  if(rs.length>=3){
+    var over=rs.filter(function(x){return x.r>1.1;}).length;
+    var under=rs.filter(function(x){return x.r<0.9;}).length;
+    var mean=0;
+    rs.forEach(function(x){ mean+=x.r; });
+    mean=mean/rs.length;
+    if(over===rs.length){
+      out.push({w:true,t:"Every one of your "+rs.length+" recorded periods ran over its hour estimate, by an average factor of "+round(mean,2)+". That is not noise — noise goes both ways. Your estimates are biased, and the fix is arithmetic, not effort: multiply your next estimate by about "+round(mean,2)+" and see whether the ratio lands near 1. Trying harder to estimate correctly has already failed "+rs.length+" times."});
+    } else if(under===rs.length){
+      out.push({w:true,t:"Every one of your "+rs.length+" recorded periods came in under its hour estimate, averaging "+round(mean,2)+"×. Consistently padding is a bias too. It buys you slack, but it also means anyone planning around your numbers is planning around fiction. Multiply by about "+round(mean,2)+" and keep the slack somewhere visible instead."});
+    }
+  }
+
+  /* 4. completion rate persistently low */
+  var cs=completionSeries();
+  if(cs.length>=2){
+    var lowAll=cs.every(function(x){return x.c<70;});
+    var avgC=0;
+    cs.forEach(function(x){ avgC+=x.c; });
+    avgC=avgC/cs.length;
+    if(lowAll){
+      out.push({w:true,t:"All "+cs.length+" recorded periods finished under 70% of what was committed (average "+pct(avgC)+"). The commitment, not the work, is the thing that is wrong. Every period starts in debt to the last one, which means the plan at the start of a period is already known to be false. Commit to roughly what you actually completed last time and let the surprise be a good one."});
+    } else if(avgC<70){
+      out.push({w:true,t:"Your average completion rate across "+cs.length+" periods is "+pct(avgC)+". Below about 70% the commitment stops being useful as a signal to anyone outside the team, because they learn to discount it."});
+    }
+  }
+
+  /* 5. follow-through under half */
+  if(fo!==null && fo.rate<50){
+    out.push({w:true,t:"Follow-through is "+pct(fo.rate)+" across "+TMW.plural(fo.reviewed,"reviewed change")+". Fewer than half of the things you decided to change actually changed. Say that plainly in the room, because the alternative is that everyone privately notices and stops bothering to propose anything. Two fixes work: commit to fewer changes, and put each one on the calendar as a real task rather than a line in a document."});
+  } else if(fo!==null && fo.rate>=80 && fo.reviewed>=3){
+    out.push({w:false,t:"Follow-through is "+pct(fo.rate)+" across "+TMW.plural(fo.reviewed,"reviewed change")+". That is unusually high. Whatever you are doing to make these stick — small lists, named owners, reading them out at the start — is the habit to protect."});
+  }
+
+  /* 6. only one period recorded */
+  var rec=recordedPeriods();
+  if(rec===1){
+    out.push({w:false,t:"Only one period has numbers so far, so there is no trend to read. A single completion rate tells you nothing about whether you over-commit — it might have been an unusual period. Resist drawing a line through one point. Archive this one and check again next time."});
+  }
+
+  /* extra checks */
+  var unreviewed=state.cur.carry.filter(function(c){ return !c.status; }).length;
+  if(unreviewed) out.push({w:true,t:TMW.plural(unreviewed,"carry-over item")+" still "+(unreviewed===1?"has":"have")+" no status. An unanswered action item is worse than a dropped one: dropping it is a decision, leaving it blank is a habit."});
+  if(state.cur.changes.length>3) out.push({w:true,t:"You have "+TMW.plural(state.cur.changes.length,"change")+" queued for next period. Teams that commit to more than about two changes at once reliably land none of them, because none of them is anybody's priority. Rank them and cut."});
+  if(state.cur.worked.length===0 && (state.cur.didnt.length||state.cur.changes.length)){
+    out.push({w:true,t:"Nothing is listed under what worked. That is rarely true, and a retro that only collects complaints trains people to arrive defensive. It also loses information: the practices you would otherwise drop by accident are the ones nobody named."});
+  }
+  var st=TMW.parseDate(p.start), en=TMW.parseDate(p.end);
+  if(st&&en&&TMW.daysBetween(st,en)<0){
+    out.push({w:true,t:"The end date is before the start date. Check the period dates before the numbers get archived under the wrong window."});
+  }
+  var co=carryCount(p);
+  if(co!==null && co>0 && completion(p)!==null){
+    out.push({w:false,t:"You are carrying "+unitWord(p,round(co,1))+" into the next period. Add that to the next commitment before you plan anything new, or you will commit to a full period of work on top of a debt you already owe."});
+  }
+
+  if(!out.length) out.push({w:false,t:"Nothing is flagged yet. Add the period numbers and the three lists, and this section will tell you what the entries actually say."});
+
+  var ul=el("ul");
+  out.forEach(function(o){
+    var li=el("li",o.w?"warn":null,o.t);
+    ul.appendChild(li);
+  });
+  adv.appendChild(ul);
+}
+
+/* ---- history ---- */
+function renderHistory(){
+  var body=$("#hist-body");
+  TMW.clear(body);
+  var rows=state.history.slice();
+  var maxCr=0;
+  allPeriods().forEach(function(p){
+    var c=completion(p);
+    if(c!==null && c>maxCr) maxCr=c;
+  });
+  if(maxCr<=0) maxCr=100;
+
+  function addRow(p,current){
+    var tr=el("tr");
+    var th=el("th"); th.setAttribute("scope","row");
+    th.appendChild(el("span",null,p.name||"(unnamed period)"));
+    if(current){
+      th.appendChild(document.createTextNode(" "));
+      th.appendChild(el("span","tag tag-info","in progress"));
+    }
+    tr.appendChild(th);
+    tr.appendChild(el("td",null,(p.start||"?")+" → "+(p.end||"?")));
+    tr.appendChild(el("td","num",p.committed===""?"—":String(p.committed)));
+    tr.appendChild(el("td","num",p.completed===""?"—":String(p.completed)));
+
+    var cr=completion(p);
+    var td=el("td","num");
+    td.appendChild(el("span","stat-line",cr===null?"—":pct(cr)));
+    if(cr!==null){
+      var w=el("span","mini-wrap");
+      var bar=el("span","minibar");
+      bar.style.width=Math.max(2,Math.round(cr/maxCr*100))+"%";
+      bar.setAttribute("aria-hidden","true");
+      w.setAttribute("aria-hidden","true");
+      w.appendChild(bar);
+      td.appendChild(w);
+    }
+    tr.appendChild(td);
+
+    var r=ratio(p);
+    tr.appendChild(el("td","num",r===null?"—":round(r,2)+"×"));
+    var f=followFor(p.carry);
+    tr.appendChild(el("td","num",f===null?"—":pct(f.rate)));
+    body.appendChild(tr);
+  }
+
+  rows.forEach(function(p){ addRow(p,false); });
+  addRow(state.cur,true);
+}
+
+/* ---- archive ---- */
+function bumpName(n){
+  var m=String(n||"").match(/^(.*?)(\d+)\s*$/);
+  if(!m) return "";
+  return m[1]+(parseInt(m[2],10)+1);
+}
+function archive(){
+  var p=state.cur;
+  if(!String(p.name).trim() && completion(p)===null && !p.changes.length){
+    TMW.live("There is nothing to archive yet. Give the period a name and some numbers first.");
+    return;
+  }
+  var carried=p.changes.length;
+  var msg="Archive “"+(String(p.name).trim()||"this period")+"” and start a new one?\n\n"+
+    carried+" change item(s) will be copied into the new period's carry-over section. "+
+    "The working fields will be cleared. Nothing is deleted.";
+  if(!window.confirm(msg)) return;
+
+  var copy=JSON.parse(JSON.stringify(p));
+  state.history.push(copy);
+
+  var np=freshPeriod();
+  np.unit=p.unit;
+  np.name=bumpName(p.name);
+  var en=TMW.parseDate(p.end), st=TMW.parseDate(p.start);
+  if(en){
+    var len = st ? Math.max(1,TMW.daysBetween(st,en)) : 13;
+    np.start=fmt(TMW.addDays(en,1));
+    np.end=fmt(TMW.addDays(en,1+len));
+  }
+  np.carry=p.changes.map(function(c){ return mkCarry(c.text,c.owner,c.by,"",""); });
+  state.cur=np;
+  paintInputs();
+  renderAll();
+  TMW.live("Archived. "+TMW.plural(carried,"change")+" moved into the carry-over section of "+
+    (np.name||"the new period")+". Give each one a status at the next retro.");
+}
+function fmt(d){
+  function p2(n){ return (n<10?"0":"")+n; }
+  return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
+}
+
+/* ---- example ---- */
+function loadExample(){
+  nextId=1;
+  state.history=[];
+
+  var s14=freshPeriod();
+  s14.name="Sprint 14"; s14.start="2026-05-04"; s14.end="2026-05-15"; s14.unit="points";
+  s14.committed="24"; s14.completed="15"; s14.estHours="70"; s14.actHours="96";
+  s14.worked=[mkItem("Daily standup moved to 09:15 so the two remote members stopped missing it")];
+  s14.didnt=[mkItem("Two stories sat in code review for four days because nobody owned reviewing"),
+             mkItem("The integration environment was down for a day and a half and we had no fallback")];
+  s14.changes=[mkChange("Named reviewer assigned on every PR at creation time","Priya","2026-05-20"),
+               mkChange("Written runbook for bringing the integration environment back up","Marcus","2026-05-22"),
+               mkChange("Split any story above 5 points before it enters the sprint","Dani","2026-05-18")];
+  s14.carry=[];
+  state.history.push(s14);
+
+  var s15=freshPeriod();
+  s15.name="Sprint 15"; s15.start="2026-05-18"; s15.end="2026-05-29"; s15.unit="points";
+  s15.committed="22"; s15.completed="14"; s15.estHours="66"; s15.actHours="88";
+  s15.worked=[mkItem("Named reviewer on each PR cut review wait from four days to about one"),
+              mkItem("We demoed on Thursday instead of Friday and actually had time to fix what the demo exposed")];
+  s15.didnt=[mkItem("Estimates were set in the planning meeting with no reference to what similar work took"),
+             mkItem("Three stories were added mid-sprint by the product owner and nothing was removed")];
+  s15.changes=[mkChange("Planning starts by reading the actual hours from the last two comparable stories","Dani","2026-06-02"),
+               mkChange("Anything added mid-sprint requires naming what comes out","Priya","2026-06-01")];
+  s15.carry=[mkCarry("Named reviewer assigned on every PR at creation time","Priya","2026-05-20","done","Added to the PR template; it stuck within two days."),
+             mkCarry("Written runbook for bringing the integration environment back up","Marcus","2026-05-22","none","Marcus was on the customer escalation all sprint. Nobody picked it up."),
+             mkCarry("Split any story above 5 points before it enters the sprint","Dani","2026-05-18","none","Nobody remembered it during planning. It was not on the planning agenda.")];
+  state.history.push(s15);
+
+  var cur=freshPeriod();
+  cur.name="Sprint 16"; cur.start="2026-06-01"; cur.end="2026-06-12"; cur.unit="points";
+  cur.committed="20"; cur.completed="13"; cur.estHours="60"; cur.actHours="82";
+  cur.worked=[mkItem("Reading last sprint's real hours during planning made two estimates visibly double"),
+              mkItem("Pairing on the migration script for two hours beat reviewing it afterwards")];
+  cur.didnt=[mkItem("The runbook still does not exist and the environment went down again on the Wednesday"),
+             mkItem("Mid-sprint additions still arrived; the swap rule was cited once and then ignored"),
+             mkItem("Carry-over from Sprint 15 was never added to the Sprint 16 commitment, so we were over from day one")];
+  cur.changes=[mkChange("Runbook for the integration environment, written and tested by a second person","Marcus","2026-06-17"),
+               mkChange("Carry-over is added to the board before any new work is pulled in","Dani","2026-06-16"),
+               mkChange("Review how we handle mid-sprint requests","Priya","")];
+  cur.carry=[mkCarry("Planning starts by reading the actual hours from the last two comparable stories","Dani","2026-06-02","done","Done in both planning sessions. It is now the first agenda item."),
+             mkCarry("Anything added mid-sprint requires naming what comes out","Priya","2026-06-01","partly","The rule exists and was applied once out of three times. No one wanted to say no in the moment."),
+             mkCarry("Written runbook for bringing the integration environment back up","Marcus","2026-05-22","dropped","Carried twice, never started. We are re-committing it with a date instead of pretending it is still live.")];
+  state.cur=cur;
+  state.reflect="";
+
+  paintInputs();
+  renderAll();
+  TMW.live("Example loaded: two archived sprints plus the current one. Completion rate is under 70% every period, estimates run about a third over every period, and follow-through is under half.");
+}
+
+/* ---- summary ---- */
+function periodBlock(p,L,label){
+  L.push(label+": "+(p.name||"(unnamed)")+"  ["+(p.start||"?")+" to "+(p.end||"?")+"]");
+  L.push("  Committed: "+(p.committed===""?"(blank)":p.committed+" "+unitWord(p))+
+         "   Completed: "+(p.completed===""?"(blank)":String(p.completed)));
+  var cr=completion(p), r=ratio(p), co=carryCount(p), f=followFor(p.carry);
+  L.push("  Completion rate: "+(cr===null?"(not computable)":pct(cr)));
+  L.push("  Hours estimated / spent: "+(p.estHours===""?"(blank)":p.estHours)+" / "+(p.actHours===""?"(blank)":p.actHours)+
+         "   Estimate ratio: "+(r===null?"(not computable)":round(r,2)+"x"));
+  L.push("  Carry-over: "+(co===null?"(not computable)":round(co,1)+" "+unitWord(p)));
+  L.push("  Follow-through on the previous period's changes: "+(f===null?"(not reviewed)":pct(f.rate)+" of "+f.reviewed+" reviewed"));
+}
+
+function summary(){
+  var p=state.cur, L=[];
+  L.push("RETROSPECTIVE");
+  L.push("");
+  L.push("THE NUMBERS");
+  periodBlock(p,L,"Period");
+  L.push("");
+  L.push("WHAT WORKED");
+  if(!p.worked.length) L.push("  (nothing listed)");
+  p.worked.forEach(function(it){ L.push("  - "+(it.text.trim()||"(blank)")); });
+  L.push("");
+  L.push("WHAT DID NOT");
+  if(!p.didnt.length) L.push("  (nothing listed)");
+  p.didnt.forEach(function(it){ L.push("  - "+(it.text.trim()||"(blank)")); });
+  L.push("");
+  L.push("WHAT WE WILL CHANGE");
+  if(!p.changes.length) L.push("  (nothing listed)");
+  p.changes.forEach(function(c){
+    var line="  - "+(c.text.trim()||"(blank)")+"  [owner: "+(String(c.owner).trim()||"NONE")+
+      "; by: "+(c.by||"NO DATE")+"]";
+    var f=changeFlags(c).map(function(x){return x.t;});
+    if(f.length) line+="  <"+f.join(", ")+">";
+    L.push(line);
+  });
+  L.push("");
+  L.push("CARRY-OVER FROM LAST PERIOD");
+  if(!p.carry.length) L.push("  (nothing carried over)");
+  p.carry.forEach(function(c){
+    L.push("  - "+(c.text.trim()||"(blank)")+"  ["+statusLabel(c.status)+"]");
+    L.push("      why: "+(c.why.trim()||"(not answered)"));
+  });
+  var fo=followOverall();
+  L.push("  Follow-through across all periods: "+(fo===null?"(nothing reviewed yet)":pct(fo.rate)+" of "+fo.reviewed+" reviewed changes"));
+  L.push("");
+  L.push("WHAT THIS RETRO SAYS");
+  TMW.$$("#advice li").forEach(function(li){ L.push("  - "+li.textContent.trim()); });
+  L.push("");
+  L.push("HISTORY");
+  if(!state.history.length) L.push("  (no archived periods yet)");
+  state.history.forEach(function(h,i){
+    periodBlock(h,L,"Archived "+(i+1));
+    L.push("");
+  });
+  L.push("WHAT NOBODY SAID OUT LOUD");
+  L.push("  "+(state.reflect.trim()||"(not answered)"));
+  return L.join("\n");
+}
+
+/* ---- boot / plumbing ---- */
+function soft(){ renderNumbers(); renderAnalysis(); renderHistory(); if(store) store.save(); }
+function renderAll(){
+  renderSimple("#list-worked",state.cur.worked,"What worked, item","Something specific enough to repeat on purpose","Nothing listed yet.");
+  renderSimple("#list-didnt",state.cur.didnt,"What did not work, item","Name the thing, not the person","Nothing listed yet.");
+  renderChanges();
+  renderCarry();
+  soft();
+}
+function paintInputs(){
+  var p=state.cur;
+  $("#p-name").value=p.name;
+  $("#p-start").value=p.start;
+  $("#p-end").value=p.end;
+  $("#p-unit").value=p.unit;
+  $("#p-committed").value=p.committed;
+  $("#p-completed").value=p.completed;
+  $("#p-est").value=p.estHours;
+  $("#p-act").value=p.actHours;
+  $("#reflect").value=state.reflect;
+}
+function normPeriod(o){
+  var p=freshPeriod();
+  if(!o||typeof o!=="object") return p;
+  p.name=o.name||""; p.start=o.start||""; p.end=o.end||"";
+  p.unit=(o.unit==="points")?"points":"tasks";
+  p.committed=(o.committed===0||o.committed)?String(o.committed):"";
+  p.completed=(o.completed===0||o.completed)?String(o.completed):"";
+  p.estHours=(o.estHours===0||o.estHours)?String(o.estHours):"";
+  p.actHours=(o.actHours===0||o.actHours)?String(o.actHours):"";
+  function items(a){
+    return (Array.isArray(a)?a:[]).map(function(x){
+      return {id:x&&x.id?x.id:nid(),text:(x&&x.text)||""};
+    });
+  }
+  p.worked=items(o.worked); p.didnt=items(o.didnt);
+  p.changes=(Array.isArray(o.changes)?o.changes:[]).map(function(x){
+    return {id:(x&&x.id)||nid(),text:(x&&x.text)||"",owner:(x&&x.owner)||"",by:(x&&x.by)||""};
+  });
+  p.carry=(Array.isArray(o.carry)?o.carry:[]).map(function(x){
+    return {id:(x&&x.id)||nid(),text:(x&&x.text)||"",owner:(x&&x.owner)||"",by:(x&&x.by)||"",
+            status:(x&&x.status)||"",why:(x&&x.why)||""};
+  });
+  return p;
+}
+function applyState(o){
+  o=o||{};
+  state.cur=normPeriod(o.cur);
+  state.history=(Array.isArray(o.history)?o.history:[]).map(normPeriod);
+  state.reflect=o.reflect||"";
+  var max=0;
+  allPeriods().forEach(function(p){
+    ["worked","didnt","changes","carry"].forEach(function(k){
+      p[k].forEach(function(x){
+        var n=parseInt(String(x.id).replace(/\D/g,""),10);
+        if(!isNaN(n)&&n>max) max=n;
+      });
+    });
+  });
+  nextId=max+1;
+  paintInputs();
+  renderAll();
+}
+function headline(){
+  var cr=completion(state.cur);
+  return state.history.length+" archived period(s); current completion rate "+(cr===null?"not computed":pct(cr))+".";
+}
+
+store=TMW.wire({
+  key:"tmw.retro.v1",
+  filename:"retrospective.json",
+  tool:"retrospective",
+  resetPrompt:"Clear this retrospective and its whole history? This cannot be undone.",
+  getState:function(){ return state; },
+  setState:applyState,
+  resetState:function(){
+    applyState({cur:freshPeriod(),history:[],reflect:""});
+    TMW.live("Cleared.");
+  },
+  summary:summary,
+  afterLoad:function(){ TMW.live("Save file loaded. "+headline()); }
+});
+
+function bindText(id,key){
+  $(id).addEventListener("input",function(){ state.cur[key]=this.value; soft(); });
+}
+bindText("#p-name","name");
+bindText("#p-committed","committed");
+bindText("#p-completed","completed");
+bindText("#p-est","estHours");
+bindText("#p-act","actHours");
+$("#p-start").addEventListener("change",function(){ state.cur.start=this.value; soft(); });
+$("#p-end").addEventListener("change",function(){ state.cur.end=this.value; soft(); });
+$("#p-unit").addEventListener("change",function(){ state.cur.unit=this.value; soft(); });
+$("#reflect").addEventListener("input",function(){ state.reflect=this.value; if(store) store.save(); });
+
+function addAndFocus(host,arr,item,msg){
+  arr.push(item);
+  renderAll();
+  var inputs=TMW.$$(host+" input[type=text]");
+  if(inputs.length) inputs[inputs.length-1].focus();
+  TMW.live(msg);
+}
+$("#btn-add-worked").addEventListener("click",function(){
+  addAndFocus("#list-worked",state.cur.worked,mkItem(""),"Row added to what worked.");
+});
+$("#btn-add-didnt").addEventListener("click",function(){
+  addAndFocus("#list-didnt",state.cur.didnt,mkItem(""),"Row added to what did not work.");
+});
+$("#btn-add-change").addEventListener("click",function(){
+  state.cur.changes.push(mkChange("","",""));
+  renderAll();
+  var inputs=TMW.$$("#list-change input.grow");
+  if(inputs.length) inputs[inputs.length-1].focus();
+  TMW.live("Change added. It needs an owner and a date before it counts.");
+});
+$("#btn-add-carry").addEventListener("click",function(){
+  state.cur.carry.push(mkCarry("","","","",""));
+  renderAll();
+  var inputs=TMW.$$("#list-carry input.grow");
+  if(inputs.length) inputs[inputs.length-2].focus();
+  TMW.live("Carry-over row added.");
+});
+$("#btn-archive").addEventListener("click",archive);
+$("#btn-example").addEventListener("click",function(){
+  var hasWork = state.history.length || String(state.cur.name).trim() ||
+    state.cur.worked.length || state.cur.didnt.length || state.cur.changes.length || state.cur.carry.length;
+  if(hasWork && !window.confirm("Replace everything, including archived periods, with the worked example?")) return;
+  loadExample();
+});
+
+if(!store.restore()){ applyState(state); }
+})();
+</script>
+</body>
+</html>

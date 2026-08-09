@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Canvas Plugins for Faculty — Examples and Requests</title>
+<style>
+:root{
+  --ink:#16181d;--ink-soft:#3d424d;--line:#8b909b;--line-soft:#c9cdd6;
+  --bg:#fff;--bg-soft:#f4f5f8;--focus:#0b3d91;--accent:#0b3d91;
+  --good:#1f5e46;--warnc:#8a5200;--bad:#8c1c2b;--info:#1b4f8c;
+  --good-bg:#e7f4ea;--warn-bg:#fdf3e0;--bad-bg:#fbe9eb;--info-bg:#e8eefb;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;padding:1rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:1.8rem;line-height:1.2;margin:0 0 .4rem}
+h2{font-size:1.25rem;margin:2.4rem 0 .5rem;padding-bottom:.3rem;border-bottom:2px solid var(--line-soft)}
+h3{font-size:1.02rem;margin:1.3rem 0 .4rem}
+h4{font-size:.95rem;margin:.9rem 0 .3rem}
+p{margin:.5rem 0}
+a{color:var(--accent)}
+ul,ol{padding-left:1.25rem}
+li{margin:.3rem 0}
+code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;
+  background:var(--bg-soft);padding:.05em .35em;border-radius:3px;border:1px solid var(--line-soft)}
+.lede{color:var(--ink-soft);max-width:72ch;margin-bottom:1rem;font-size:1.02rem}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--accent);padding:.6rem 1rem;z-index:100;border:2px solid var(--accent)}
+.skip:focus{left:.5rem;top:.5rem}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:3px}
+
+/* ---------- masthead ---------- */
+header.masthead{border:1px solid var(--line-soft);border-left:8px solid var(--accent);
+  border-radius:10px;padding:1rem 1.25rem;background:var(--bg-soft);margin-bottom:1.25rem}
+.eyebrow{font-size:.78rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--accent);margin:0 0 .3rem}
+.jump{display:flex;flex-wrap:wrap;gap:.4rem;margin:.9rem 0 0;padding:0;list-style:none}
+.jump a{display:inline-block;min-height:36px;padding:.35rem .7rem;border:2px solid var(--line);
+  border-radius:8px;background:#fff;font-size:.88rem;font-weight:600;text-decoration:none;color:var(--ink)}
+.jump a:hover{background:var(--info-bg);border-color:var(--accent);color:var(--accent)}
+
+details.help,details.panel{border:1px solid var(--line-soft);border-radius:8px;padding:.25rem .85rem;background:var(--bg-soft);margin:1rem 0}
+details.help summary,details.panel summary{cursor:pointer;font-weight:600;padding:.6rem 0;min-height:24px}
+details.panel{background:var(--info-bg);border-color:var(--info)}
+details.help ul,details.help ol,details.panel ul,details.panel ol{margin:.25rem 0 .75rem}
+
+/* ---------- generic bits ---------- */
+.note{border:2px solid var(--line-soft);border-radius:8px;padding:.7rem 1rem;background:#fff;margin:1rem 0}
+.note[data-tone=info]{border-color:var(--info);background:var(--info-bg)}
+.note[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.note[data-tone=good]{border-color:var(--good);background:var(--good-bg)}
+.note p:first-child{margin-top:0}
+.note p:last-child{margin-bottom:0}
+.tag{display:inline-block;font-size:.72rem;font-weight:800;padding:.12rem .45rem;border-radius:4px;
+  border:1px solid rgba(0,0,0,.35);color:#fff;white-space:nowrap;vertical-align:1px}
+.tag-good{background:var(--good)} .tag-warn{background:var(--warnc)}
+.tag-bad{background:var(--bad)} .tag-info{background:var(--info)} .tag-grey{background:#4a4f5a}
+.hint{font-size:.86rem;color:var(--ink-soft)}
+.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.btn{font:inherit;font-weight:600;cursor:pointer;min-height:44px;padding:.5rem 1rem;
+  border:2px solid var(--accent);border-radius:8px;background:#fff;color:var(--accent);text-decoration:none;
+  display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
+.btn:hover{background:var(--info-bg)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#092e6d;color:#fff}
+.btn-quiet{border-color:var(--line);color:var(--ink)}
+.btn-quiet:hover{background:var(--bg-soft)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+
+/* ---------- tool cards ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:.9rem;margin:1rem 0}
+.tool{border:1px solid var(--line-soft);border-radius:10px;background:#fff;padding:.85rem 1rem;
+  display:flex;flex-direction:column}
+.tool .n{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;
+  border-radius:6px;background:var(--accent);color:#fff;font-weight:800;font-size:.85rem;flex:0 0 28px}
+.tool h3{margin:0;font-size:1.02rem;display:flex;gap:.55rem;align-items:center}
+.tool .what{margin:.5rem 0 .35rem;font-size:.93rem}
+.tool dl{margin:.35rem 0 0;font-size:.88rem}
+.tool dt{font-weight:700;color:var(--ink-soft);font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;margin-top:.5rem}
+.tool dd{margin:.1rem 0 0}
+.tool .foot{margin-top:auto;padding-top:.8rem;margin-bottom:0}
+.tool .foot .btn{min-height:38px;padding:.35rem .8rem;font-size:.88rem}
+.chips{display:flex;flex-wrap:wrap;gap:.3rem;margin:.55rem 0 0;padding:0;list-style:none}
+.chips li{margin:0;font-size:.74rem;font-weight:700;padding:.1rem .45rem;border-radius:4px;
+  background:var(--bg-soft);border:1px solid var(--line-soft);color:var(--ink-soft)}
+
+/* ---------- idea table ---------- */
+table.data{border-collapse:collapse;width:100%;font-size:.93rem;background:#fff}
+table.data caption{text-align:left;padding:.4rem 0;font-weight:600;color:var(--ink-soft);font-size:.88rem}
+table.data th,table.data td{border:1px solid var(--line-soft);padding:.5rem .6rem;text-align:left;vertical-align:top}
+table.data thead th{background:var(--bg-soft)}
+table.data th[scope=row]{white-space:normal;width:15rem}
+.tscroll{overflow-x:auto;border:1px solid var(--line-soft);border-radius:8px}
+
+/* ---------- steps ---------- */
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:1rem 0}
+ol.steps > li{position:relative;padding:.1rem 0 .8rem 2.6rem;margin:0}
+ol.steps > li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:.05rem;
+  width:1.9rem;height:1.9rem;border-radius:50%;background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.9rem}
+
+/* ---------- form ---------- */
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 1rem;padding:.5rem 1rem 1rem}
+legend{font-weight:700;padding:0 .4rem}
+.field{display:flex;flex-direction:column;gap:.25rem;margin:.7rem 0}
+.field label{font-weight:600;font-size:.94rem}
+.field .sub{font-size:.83rem;color:var(--ink-soft);font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:.9rem}
+.row > .field{flex:1 1 15rem;margin:.7rem 0 0}
+input[type=text],input[type=email],input[type=date],textarea,select{
+  font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);
+  border-radius:6px;padding:.45rem .55rem;min-height:44px;max-width:100%;width:100%}
+textarea{min-height:5rem;resize:vertical}
+.checkgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.15rem .9rem}
+.check{display:flex;align-items:center;gap:.5rem;min-height:40px;font-size:.93rem;cursor:pointer}
+.check input{width:22px;height:22px;flex:0 0 22px;margin:0;cursor:pointer}
+#out{width:100%;min-height:14rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:.82rem;background:var(--bg-soft);line-height:1.45}
+.status{margin:1rem 0;padding:.65rem .85rem;border-radius:8px;border:2px solid var(--line-soft);
+  background:var(--bg-soft);font-size:.94rem;min-height:24px}
+.status[data-tone=ok]{border-color:var(--good);background:var(--good-bg)}
+.status[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line-soft);font-size:.85rem;color:var(--ink-soft)}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+@media (prefers-contrast: more){.tool,.note{border-color:#000}}
+@media print{
+  @page{margin:14mm}
+  body{padding:0;font-size:11px}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .noprint,.jump,.actions,.skip,.status,details.help,details.panel{display:none!important}
+  .grid{grid-template-columns:1fr 1fr}
+  .tool{page-break-inside:avoid}
+  table.data{page-break-inside:auto}
+  table.data tr{page-break-inside:avoid}
+  h2{page-break-after:avoid}
+  input,select,textarea{border:1px solid #999}
+  ::placeholder{color:transparent!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#gallery">Skip to the plugin gallery</a>
+<div class="wrap">
+
+<header class="masthead">
+  <p class="eyebrow">For faculty and instructional staff</p>
+  <h1>Interactive Canvas Plugins</h1>
+  <p class="lede">Small, self-contained web tools that drop into a Canvas course and give students something to <em>do</em> rather than something to read. Every example below is working software you can open right now, use as-is, or adapt. If the one your course needs is not here, the last section is how to ask for it.</p>
+  <ul class="jump">
+    <li><a href="#gallery">See the 11 working examples</a></li>
+    <li><a href="#shared">What they all have in common</a></li>
+    <li><a href="#ideas">What else could be built</a></li>
+    <li><a href="#deploy">Putting one in Canvas</a></li>
+    <li><a href="#request">Request a plugin</a></li>
+  </ul>
+</header>
+
+<main>
+
+<section aria-labelledby="why-h">
+  <h2 id="why-h">What a "plugin" means here</h2>
+  <p>A single HTML file. No account, no install, no server, no data collection. A student opens it from a module, works in it, and exports what they made as a PDF, a pasted summary, or a save file they can bring back next week.</p>
+  <p>The pedagogical bet is narrow and specific: a worksheet asks a student to write down an answer, while a tool computes something from what they wrote and hands the result back while they can still change it. A student who types "get better at project management" into a goal field and immediately sees <span class="tag tag-warn">not counted</span> next to four of five criteria has learned something that a rubric printed underneath the assignment would not have taught them.</p>
+  <div class="note" data-tone="info">
+    <p><strong>Two honest limits.</strong> These tools do not talk to the Canvas gradebook on their own — students submit an export, or the tool gets wrapped as an LTI app (see <a href="#deploy">Putting one in Canvas</a>). And they store nothing about the student anywhere but that student's own browser, which is a privacy feature and an analytics limitation at the same time. If you need completion data, say so in the request and it changes the build.</p>
+  </div>
+</section>
+
+<section id="gallery" aria-labelledby="gallery-h">
+  <h2 id="gallery-h">Eleven working examples</h2>
+  <p>These were built as a time-management and project-management sequence for an engineering-adjacent course, but the pattern transfers. Read them less as "here is a time-management unit" and more as eleven demonstrations of what an interactive page can do with student input.</p>
+
+  <div class="grid">
+
+    <article class="tool">
+      <h3><span class="n" aria-hidden="true">1</span> Weekly Schedule Builder</h3>
+      <p class="what">A 168-hour grid students fill in by category — fixed commitments, academic work, paid work, human needs, personal, social — then mark which blocks are actually movable.</p>
+      <dl>
+        <dt>What it computes</dt><dd>Hours and percentage by category, and the comparison that lands: school-and-work hours against sleep-and-eating hours.</dd>
+        <dt>The moment it works</dt><dd>When a student sees "human needs: 38 hours" next to "school and work: 71" and has to write down whether that is survivable.</dd>
+      </dl>
+      <ul class="chips"><li>Keyboard grid</li><li>Shift-select</li><li>Two reflections</li></ul>
+      <p class="foot"><a class="btn btn-quiet" href="tools/01-weekly-schedule.html" target="_blank" rel="noopener">Open the tool<span class="visually-hidden"> — Weekly Schedule Builder</span></a></p>
+    </article>
+
+    <article class="tool">
+      <h3><span class="n" aria-hidden="true">2</span> Semester Workflow Graph</h3>
+      <p class="what">Students rate every week of the term 0–4 for intensity before the term starts, and name what is driving each heavy week.</p>
+      <dl>
+        <dt>What it computes</dt><dd>A bar chart of the term, the longest run of back-to-back heavy weeks, and which light week sits close enough to a crunch to pull work into.</dd>
+        <dt>The moment it works</dt><dd>"Three high-impact weeks in a row starting Week 9" arrives in August rather than in October.</dd>
+      </dl>
+      <ul class="chips"><li>Term dates</li><li>Crunch detection</li><li>Printable</li></ul>
+      <p class="foot"><a class="btn btn-quiet" href="tools/02-semester-workflow-graph.html" target="_blank" rel="noopener">Open the tool<span class="visually-hidden"> — Semester Workflow Graph</span></a></p>
+    </article>
+
+    <article class="tool">
+      <h3><span class="n" aria-hidden="true">3</span> Prioritizing Matrix</h3>
+      <p class="what">Twelve seeded statements plus the student's own tasks, sorted into the urgent/important quadrants — with an "it depends" flag that requires writing down <em>what</em> it depends on.</p>
+      <dl>
+        <dt>What it computes</dt><dd>Pattern checks: everything in Box 1, nothing in Box 2, sleeping filed under "not important," conditions left blank.</dd>
+        <dt>The moment it works</dt><dd>A student who put "calling your family" and "sleeping" in the same box as "organizing the club meeting" gets asked about it by name.</dd>
+      </dl>
+      <ul class="chips"><li>Discussion-ready</li><li>Add your own items</li><li>"Why is this tricky" notes</li></ul>
+      <p class="foot"><a class="btn btn-quiet" href="tools/03-prioritizing-matrix.html" target="_blank" rel="noopener">Open the tool<span class="visually-hidden"> — Prioritizing Matrix</span></a></p>
+    </article>
+
+    <article class="tool">
+      <h3><span class="n" aria-hidden="true">4</span> SMART Goal and OKR Translator</h3>
+      <p class="what">Students type the vague goal first — deliberately — then answer the five decisions it skipped, and the tool assembles a rewrite and scores its sharpness out of five.</p>
+      <dl>
+        <dt>What it computes</dt><dd>A vague-word detector that explains why each word is a decision not yet made, plus key-result arithmetic that flags any "result" that is really an activity.</dd>
+        <dt>The moment it works</dt><dd>The rewrite is 60 words to the original's 12 and still contains "regularly." Length is not specificity.</dd>
+      </dl>
+      <ul class="chips"><li>Vague-language check</li><li>OKR baseline/target</li><li>Jira vocabulary map</li></ul>
+      <p class="foot"><a class="btn btn-quiet" href="tools/04-smart-goal-okr.html" target="_blank" rel="noopener">Open the tool<span class="visually-hidden"> — SMART Goal and OKR Translator</span></a></p>
+    </article>
+
+    <article class="tool">
+      <h3><span class="n" aria-hidden="true">5</span> Task Decomposition Builder</h3>
+      <p class="what">A three-level work breakdown with hour estimates on the leaves, roll-ups on the parents, and a blocked-by dependency on each bottom item.</p>
+      <dl>
+        <dt>What it computes</dt><dd>Flags anything over a threshold as still-a-project, catches task names that start with "research" or "work on," and produces a suggested order that respects dependencies.</dd>
+        <dt>The moment it works</dt><dd>"You have 41 hours of work and 9 days — 4.6 hours a day if you never lose one. Decide now whether that is a plan or a fantasy."</dd>
+      </dl>
+      <ul class="chips"><li>Keyboard tree</li><li>Cycle detection</li><li>No dragging required</li></ul>
+      <p class="foot"><a class="btn btn-quiet" href="tools/05-task-decomposition.html" target="_blank" rel="noopener">Open the tool<span class="visually-hidden"> — Task Decomposition Builder</span></a></p>
+    </article>
+
+    <article class="tool">
+      <h3><span class="n" aria-hidden="true">6</span> Estimate Calibration Trainer</h3>
+      <p class="what">A log where the estimate goes in before the work and the actual goes in after, with one rule enforced by design: never edit the estimate afterwards.</p>
+      <dl>
+        <dt>What it computes</dt><dd>The student's personal median ratio, broken out by type of work, and a calibrator that turns the next gut estimate into a realistic one.</dd>
+        <dt>The moment it works</dt><dd>Fifteen entries in, "debugging runs at 3.2× while writing runs at 1.3×" is no longer arguable.</dd>
+      </dl>
+      <ul class="chips"><li>Longitudinal</li><li>Self-deception checks</li><li>Story-point context</li></ul>
+      <p class="foot"><a class="btn btn-quiet" href="tools/06-estimate-calibration.html" target="_blank" rel="noopener">Open the tool<span class="visually-hidden"> — Estimate Calibration Trainer</span></a></p>
+    </article>
+
+    <article class="tool">
+      <h3><span class="n" aria-hidden="true">7</span> Focus Session Log</h3>
+      <p class="what">A timer for one block of real work, with one-tap interruption logging that separates the ones the student started from the ones that arrived.</p>
+      <dl>
+        <dt>What it computes</dt><dd>Interruptions per hour, the self-versus-external split, the longest unbroken stretch, and which source cost the most minutes rather than which happened most often.</dd>
+        <dt>The moment it works</dt><dd>Most students expect "external." Most logs say otherwise, and the tool responds with an environment change, not a lecture on willpower.</dd>
+      </dl>
+      <ul class="chips"><li>Accessible timer</li><li>Per-source fixes</li><li>Screen-reader safe</li></ul>
+      <p class="foot"><a class="btn btn-quiet" href="tools/07-focus-session-log.html" target="_blank" rel="noopener">Open the tool<span class="visually-hidden"> — Focus Session Log</span></a></p>
+    </article>
+
+    <article class="tool">
+      <h3><span class="n" aria-hidden="true">8</span> Sprint Board</h3>
+      <p class="what">Backlog through Done with story points, assignees, WIP limits, blocked-with-a-reason, and end-of-day burndown snapshots.</p>
+      <dl>
+        <dt>What it computes</dt><dd>Committed points against capacity, scope added mid-sprint as a percentage, over-WIP by person, and a flat-burndown warning.</dd>
+        <dt>The moment it works</dt><dd>"Several things are in progress and nothing is done" — the tool names the pattern before the team's last day does.</dd>
+      </dl>
+      <ul class="chips"><li>Team-ready</li><li>Real tracker vocabulary</li><li>Dropdown, not drag-drop</li></ul>
+      <p class="foot"><a class="btn btn-quiet" href="tools/08-sprint-board.html" target="_blank" rel="noopener">Open the tool<span class="visually-hidden"> — Sprint Board</span></a></p>
+    </article>
+
+    <article class="tool">
+      <h3><span class="n" aria-hidden="true">9</span> Backward Deadline Planner</h3>
+      <p class="what">Critical-path scheduling that runs from the hard deadline backwards to the date the student has to start.</p>
+      <dl>
+        <dt>What it computes</dt><dd>Critical path, slack per task, a working-day Gantt view, a buffer percentage, and a verdict that can read "that start date passed nine working days ago."</dd>
+        <dt>The moment it works</dt><dd>A student learns the difference between "I'm behind on my bit" when the bit has float and when it does not.</dd>
+      </dl>
+      <ul class="chips"><li>CPM</li><li>Weekend-aware</li><li>Loop detection</li></ul>
+      <p class="foot"><a class="btn btn-quiet" href="tools/09-backward-deadline-planner.html" target="_blank" rel="noopener">Open the tool<span class="visually-hidden"> — Backward Deadline Planner</span></a></p>
+    </article>
+
+    <article class="tool">
+      <h3><span class="n" aria-hidden="true">10</span> Team Coordination Toolkit</h3>
+      <p class="what">Three small instruments aimed at the three ways student projects actually fail: unowned work, silent blockers, and meetings that cost more than the work.</p>
+      <dl>
+        <dt>What it computes</dt><dd>Ownership gaps, how long each blocker has sat unspoken, and the person-hour cost of a meeting against the work it was about.</dd>
+        <dt>The moment it works</dt><dd>Forty person-hours of meetings about thirty hours of work, stated as a number in front of the whole team.</dd>
+      </dl>
+      <ul class="chips"><li>Group work</li><li>Peer accountability</li><li>Print for standup</li></ul>
+      <p class="foot"><a class="btn btn-quiet" href="tools/10-team-coordination.html" target="_blank" rel="noopener">Open the tool<span class="visually-hidden"> — Team Coordination Toolkit</span></a></p>
+    </article>
+
+    <article class="tool">
+      <h3><span class="n" aria-hidden="true">11</span> Retrospective with Teeth</h3>
+      <p class="what">A retro that opens with the period's numbers, makes every proposed change carry an owner and a date, and then asks what happened to last period's list.</p>
+      <dl>
+        <dt>What it computes</dt><dd>Follow-through rate on prior commitments, and which actions have no name or no date attached.</dd>
+        <dt>The moment it works</dt><dd>Round two, when "we'll communicate better" from round one has to be reported on.</dd>
+      </dl>
+      <ul class="chips"><li>Recurring use</li><li>Capstone-friendly</li><li>Accountability loop</li></ul>
+      <p class="foot"><a class="btn btn-quiet" href="tools/11-retrospective.html" target="_blank" rel="noopener">Open the tool<span class="visually-hidden"> — Retrospective with Teeth</span></a></p>
+    </article>
+
+  </div>
+
+  <div class="note" data-tone="good">
+    <p><strong>Using these as-is:</strong> each tool has a <strong>Load an example</strong> button that fills it with a complete worked case. That is the fastest way to evaluate one — open it, load the example, and read what the tool says back. It is also how to demo one in a five-minute class segment without preparing anything.</p>
+  </div>
+</section>
+
+<section id="shared" aria-labelledby="shared-h">
+  <h2 id="shared-h">What every one of them does</h2>
+  <p>These are build standards, not features of one tool. Anything requested gets them too.</p>
+
+  <div class="tscroll">
+    <table class="data">
+      <caption>Shared behavior across the plugin set</caption>
+      <thead><tr><th scope="col">Capability</th><th scope="col">What it means in practice</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Runs anywhere, offline</th><td>One HTML file, no dependencies, no CDN, no network calls. It works on a phone in a basement lab and it works in five years when the framework it was not built with is dead.</td></tr>
+        <tr><th scope="row">Nothing leaves the device</th><td>Work is kept in the student's own browser. No accounts, no tracking, no third-party processor, nothing for a privacy review to escalate.</td></tr>
+        <tr><th scope="row">WCAG 2.2 AA</th><td>Full keyboard operation with no drag-and-drop anywhere, visible focus, 44-pixel targets, live-region announcements, colour never the only signal, and reduced-motion honored.</td></tr>
+        <tr><th scope="row">Four ways to submit</th><td>Print/Save as PDF with a layout designed for print, copy a plain-text summary to paste into a Canvas submission, download a JSON save file, and reopen that save file later.</td></tr>
+        <tr><th scope="row">Survives the LMS iframe</th><td>Canvas frames can block browser storage. Each tool detects this and tells the student to use the save file instead of silently losing their work.</td></tr>
+        <tr><th scope="row">A worked example built in</th><td>One button loads a realistic completed case, so a student who does not know what "good" looks like can see it before starting.</td></tr>
+        <tr><th scope="row">Feedback, not scoring</th><td>The tools respond to what a student entered with specific observations. They do not assign points, so they never become something to game.</td></tr>
+        <tr><th scope="row">A reflection prompt</th><td>Every tool ends with a question the computation cannot answer — which is where the actual learning gets written down.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="ideas" aria-labelledby="ideas-h">
+  <h2 id="ideas-h">What else could be built</h2>
+  <p>The eleven above happen to be about managing work. The same pattern — student input in, computed response back, exportable artifact out — fits most disciplines. A sample of what has been asked for, or would work well:</p>
+
+  <div class="tscroll">
+    <table class="data">
+      <caption>Plugin types by purpose, with concrete examples</caption>
+      <thead><tr><th scope="col">Type</th><th scope="col">Examples</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Practice with real feedback</th>
+          <td>Problem sets that respond to the specific wrong answer rather than marking it wrong; misconception-targeted question banks; spaced-recall decks students keep across a term; step-checkers that catch the algebra error rather than the final number.</td></tr>
+        <tr><th scope="row">Data and analysis</th>
+          <td>Dataset explorers loaded with the course's own data; a statistics sandbox where students see what changing <em>n</em> does to a confidence interval; chart builders where the student annotates what the chart shows and gets asked what it does not.</td></tr>
+        <tr><th scope="row">Simulation and models</th>
+          <td>Parameter sliders for anything with a model behind it — budget, dosage, population, circuit, epidemic curve, cash flow; branching decision scenarios that report what a choice cost three steps later.</td></tr>
+        <tr><th scope="row">Writing and argument</th>
+          <td>A thesis stress-tester that asks what evidence would falsify the claim; source-evaluation walkthroughs; outline builders that check whether each section actually advances the argument; peer-review guides that convert a rubric into questions.</td></tr>
+        <tr><th scope="row">Professional and clinical practice</th>
+          <td>Case-triage simulators; SBAR and handoff builders; calculation tools with deliberate error-flagging for teaching; IEP or care-plan goal writers with the same specificity checks as the SMART tool above; interview and consultation rehearsal scripts.</td></tr>
+        <tr><th scope="row">Studio, lab, and design</th>
+          <td>Critique protocols that structure what feedback has to include; project scoping tools; lab notebook templates with completeness checks; safety pre-flight checklists that will not print until answered.</td></tr>
+        <tr><th scope="row">Metacognition and reflection</th>
+          <td>Exam wrappers that compare predicted to actual performance; learning logs; self-assessment against the rubric before submission, with the gap shown; study-strategy audits.</td></tr>
+        <tr><th scope="row">Group work</th>
+          <td>Team charters; contribution trackers; conflict protocols; peer-evaluation forms that require evidence rather than a rating.</td></tr>
+        <tr><th scope="row">Instructor-side tools</th>
+          <td>Rubric builders that flag criteria two graders would score differently; assignment-prompt checkers; accessibility checkers for your own course materials; grade-distribution explorers.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="hint">Not on this list is fine. The list is a prompt, not a menu.</p>
+</section>
+
+<section id="deploy" aria-labelledby="deploy-h">
+  <h2 id="deploy-h">Putting one in your Canvas course</h2>
+
+  <div class="note" data-tone="warn">
+    <p><strong>Read this before you try pasting one into a Page.</strong> The Canvas Rich Content Editor strips <code>&lt;script&gt;</code> tags and inline event handlers for security. Paste a tool's source into a Page and you will get the layout with none of the behavior. These are the three routes that actually work.</p>
+  </div>
+
+  <h3>Route 1 — Upload the file to Course Files <span class="tag tag-good">simplest</span></h3>
+  <ol class="steps">
+    <li>Go to <strong>Files</strong> in your course and upload the <code>.html</code> file.</li>
+    <li>Make sure the file is <strong>published</strong> (the green circle), not restricted to instructors.</li>
+    <li>Add it to a Module, or link it from a Page or an Assignment using the RCE's <strong>Course Documents</strong> link tool.</li>
+    <li>Tell students it opens in a new tab and that their work stays on their own device.</li>
+  </ol>
+  <p class="hint">Depending on your institution's Canvas settings, HTML files may open with a "download" interstitial. If that annoys you or your students, use Route 2.</p>
+
+  <h3>Route 2 — Host it and embed it in an iframe</h3>
+  <ol class="steps">
+    <li>Put the file anywhere that serves HTTPS: institutional web space, a department server, GitHub Pages, or a hosting account.</li>
+    <li>On a Canvas Page, switch to the HTML editor and add an <code>&lt;iframe&gt;</code> pointing at it, with a <code>title</code> attribute and a generous height.</li>
+    <li>Canvas allows iframes in Pages, so the tool renders inline inside the course.</li>
+  </ol>
+  <p class="hint">One tradeoff worth knowing: browsers increasingly block storage inside cross-origin iframes, so autosave may not work in this mode. Every tool detects that and directs students to the save file instead — but it is why Route 1 gives a smoother student experience.</p>
+
+  <h3>Route 3 — Wrap it as an LTI app <span class="tag tag-info">gradebook</span></h3>
+  <ol class="steps">
+    <li>Needed only when you want completion or scores to flow into the Canvas gradebook automatically.</li>
+    <li>This requires your Canvas admin to add the app, and it changes the privacy picture — student work now passes through a server.</li>
+    <li>Say so in your request and the build accounts for it from the start rather than being retrofitted.</li>
+  </ol>
+
+  <h3>Collecting the work</h3>
+  <p>Without LTI, the cleanest setup is an Assignment with <strong>Text Entry</strong> or <strong>File Upload</strong> enabled. Students press <em>Copy summary to clipboard</em> and paste, or press <em>Print / Save as PDF</em> and upload. The plain-text summaries are deliberately readable and skimmable — you can grade a stack of them quickly, and they contain the tool's own observations alongside the student's answers.</p>
+</section>
+
+<section id="request" aria-labelledby="request-h">
+  <h2 id="request-h">Request a plugin</h2>
+  <p>Nothing here has to fit your course. If you can describe what students get stuck on, that is enough to start — the design conversation figures out the rest. Fill this in, press the button, and it becomes a formatted request you can send.</p>
+
+  <details class="help">
+    <summary>What makes a request easy to build from</summary>
+    <ul>
+      <li><strong>Name the stuck point, not the tool.</strong> "Students can't tell a claim from evidence" is more useful than "I want a quiz." The second one presumes an answer; the first one leaves the design open.</li>
+      <li><strong>Say what the student should walk away holding.</strong> A completed plan, a calibrated number, an annotated chart, a defensible thesis statement. The artifact drives everything else.</li>
+      <li><strong>Bring an example of the good version and the bad version.</strong> Two student submissions, one that worked and one that did not, are worth an hour of specification.</li>
+      <li><strong>Be honest about the deadline.</strong> A rough working version in ten days is a different build from a polished one in a semester, and both are fine.</li>
+    </ul>
+  </details>
+
+  <form id="req-form" novalidate>
+    <fieldset>
+      <legend>You and the course</legend>
+      <div class="row">
+        <div class="field">
+          <label for="f-name">Your name</label>
+          <input type="text" id="f-name" maxlength="80" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="f-email">Email</label>
+          <input type="email" id="f-email" maxlength="120" autocomplete="email">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="f-course">Course and institution</label>
+          <input type="text" id="f-course" maxlength="120" placeholder="e.g. NURS 340 — Community Health, Indiana University">
+        </div>
+        <div class="field">
+          <label for="f-size">Roughly how many students per term</label>
+          <input type="text" id="f-size" maxlength="40" placeholder="e.g. 60, two sections">
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>The problem</legend>
+      <div class="field">
+        <label for="f-stuck">Where do students get stuck?
+          <span class="sub">The specific failure you see every term, in the words you would use to a colleague.</span></label>
+        <textarea id="f-stuck" maxlength="900" placeholder="e.g. They can write a care plan that looks complete, but the goals are unmeasurable — 'patient will improve mobility' — and they don't notice until clinical."></textarea>
+      </div>
+      <div class="field">
+        <label for="f-artifact">What should a student have when they finish?
+          <span class="sub">The thing they hold, submit, or bring to the next class.</span></label>
+        <textarea id="f-artifact" maxlength="600" placeholder="e.g. Three goals rewritten with a baseline, a target and a date, plus a note on which one they'd defend to a preceptor."></textarea>
+      </div>
+      <div class="field">
+        <label for="f-current">What do you use for this now, and why is it not working?
+          <span class="sub">Optional, but the most useful field on the form.</span></label>
+        <textarea id="f-current" maxlength="600"></textarea>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Shape of the tool</legend>
+      <div class="field">
+        <fieldset style="border:0;padding:0;margin:0">
+          <legend style="font-weight:600;font-size:.94rem;padding:0">Closest type — tick any that apply</legend>
+          <div class="checkgrid" id="types">
+            <label class="check"><input type="checkbox" value="Practice with feedback"> Practice with feedback</label>
+            <label class="check"><input type="checkbox" value="Data or dataset explorer"> Data / dataset explorer</label>
+            <label class="check"><input type="checkbox" value="Simulation or model"> Simulation or model</label>
+            <label class="check"><input type="checkbox" value="Planning or structuring tool"> Planning / structuring tool</label>
+            <label class="check"><input type="checkbox" value="Writing or argument tool"> Writing / argument tool</label>
+            <label class="check"><input type="checkbox" value="Case or scenario walkthrough"> Case / scenario walkthrough</label>
+            <label class="check"><input type="checkbox" value="Self-assessment or reflection"> Self-assessment / reflection</label>
+            <label class="check"><input type="checkbox" value="Group or team tool"> Group / team tool</label>
+            <label class="check"><input type="checkbox" value="Instructor-side tool"> Instructor-side tool</label>
+            <label class="check"><input type="checkbox" value="Not sure yet"> Not sure yet</label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="f-when">Where does it sit in the course?</label>
+          <select id="f-when">
+            <option value="">— choose one —</option>
+            <option>Before class — preparation</option>
+            <option>In class — live activity</option>
+            <option>After class — practice or homework</option>
+            <option>Graded assignment</option>
+            <option>Used repeatedly across the term</option>
+            <option>Student-optional resource</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-who">Who uses it?</label>
+          <select id="f-who">
+            <option value="">— choose one —</option>
+            <option>Individual students</option>
+            <option>Student teams</option>
+            <option>Whole class together</option>
+            <option>Instructor / TA only</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-date">Needed by</label>
+          <input type="date" id="f-date">
+        </div>
+      </div>
+      <div class="field">
+        <fieldset style="border:0;padding:0;margin:0">
+          <legend style="font-weight:600;font-size:.94rem;padding:0">Anything that changes the build</legend>
+          <div class="checkgrid" id="flags">
+            <label class="check"><input type="checkbox" value="Needs to report into the Canvas gradebook (LTI)"> Must report into the gradebook</label>
+            <label class="check"><input type="checkbox" value="Students will mostly use phones"> Students mostly on phones</label>
+            <label class="check"><input type="checkbox" value="Must work with no internet connection"> Must work offline</label>
+            <label class="check"><input type="checkbox" value="Known screen reader or assistive tech users in the class"> Known assistive-tech users</label>
+            <label class="check"><input type="checkbox" value="Needs a language other than English"> Needs another language</label>
+            <label class="check"><input type="checkbox" value="I have data or content to load into it"> I have data to load in</label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="field">
+        <label for="f-notes">Anything else
+          <span class="sub">Existing materials you'd send, an example of the good version, constraints, a colleague who should be in the conversation.</span></label>
+        <textarea id="f-notes" maxlength="700"></textarea>
+      </div>
+    </fieldset>
+
+    <div class="actions noprint">
+      <button type="button" class="btn btn-primary" id="btn-build">Build my request</button>
+      <button type="button" class="btn" id="btn-copy">Copy to clipboard</button>
+      <button type="button" class="btn" id="btn-mail">Open in email</button>
+      <button type="button" class="btn btn-quiet" id="btn-clear">Clear the form</button>
+    </div>
+    <p class="status" id="req-status" role="status" aria-live="polite">Fill in what you can — nothing is required, and a half-filled request is still a good starting point.</p>
+
+    <div class="field">
+      <label for="out">Your request <span class="sub">Editable. Copy it, or use "Open in email" to send it.</span></label>
+      <textarea id="out" readonly aria-describedby="out-hint"></textarea>
+      <p class="hint" id="out-hint">Nothing is submitted from this page. The buttons above copy the text or hand it to your own mail client — you stay in control of what gets sent.</p>
+    </div>
+  </form>
+
+  <div class="note" data-tone="info">
+    <p><strong>Prefer to just email?</strong> Send the same information in whatever form suits you to <a href="mailto:akesha@gmail.com?subject=Canvas%20plugin%20request">akesha@gmail.com</a>. A paragraph describing the stuck point is a perfectly good request.</p>
+  </div>
+
+  <h3>What happens next</h3>
+  <ol class="steps">
+    <li><strong>A short conversation.</strong> Twenty minutes, usually enough. Most of it is spent on what students actually do wrong, because that is what the tool has to respond to.</li>
+    <li><strong>A rough version to react to.</strong> Faster than a specification and much more honest — you will know within a minute of using it whether the shape is right.</li>
+    <li><strong>Revision against real use.</strong> Ideally after a handful of students have touched it. The feedback text is usually what changes, not the mechanics.</li>
+    <li><strong>Handover.</strong> You get the file, and it is yours: no licence, no dependency, no one to renew with. It will still work when this page does not.</li>
+  </ol>
+</section>
+
+</main>
+
+<footer>
+  <p>Interactive Canvas Plugins — examples and request form. Built to WCAG 2.2 AA. This page stores nothing and sends nothing; the request form only formats text for you to copy or email.</p>
+</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+function $(s,r){ return (r||document).querySelector(s); }
+function $$(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+function val(id){ var n=$(id); return n ? String(n.value||"").trim() : ""; }
+function ticked(hostId){
+  return $$("#"+hostId+" input[type=checkbox]").filter(function(c){ return c.checked; })
+         .map(function(c){ return c.value; });
+}
+function setStatus(msg,tone){
+  var n=$("#req-status");
+  n.textContent=msg;
+  if(tone) n.setAttribute("data-tone",tone); else n.removeAttribute("data-tone");
+}
+function block(label,text){
+  return label+"\n" + (text ? "  "+text.replace(/\n/g,"\n  ") : "  (not answered)") + "\n";
+}
+
+function buildText(){
+  var L=[];
+  L.push("CANVAS PLUGIN REQUEST");
+  L.push("=====================");
+  L.push("");
+  L.push("FROM");
+  L.push("  Name:        "+(val("#f-name")||"(not given)"));
+  L.push("  Email:       "+(val("#f-email")||"(not given)"));
+  L.push("  Course:      "+(val("#f-course")||"(not given)"));
+  L.push("  Class size:  "+(val("#f-size")||"(not given)"));
+  L.push("");
+  L.push(block("WHERE STUDENTS GET STUCK", val("#f-stuck")));
+  L.push(block("WHAT THE STUDENT SHOULD HAVE AT THE END", val("#f-artifact")));
+  L.push(block("WHAT IS USED NOW, AND WHY IT FALLS SHORT", val("#f-current")));
+  var types=ticked("types");
+  L.push("CLOSEST TYPE");
+  L.push(types.length ? types.map(function(t){ return "  - "+t; }).join("\n") : "  (none selected)");
+  L.push("");
+  L.push("LOGISTICS");
+  L.push("  Sits in the course: "+(val("#f-when")||"(not given)"));
+  L.push("  Used by:            "+(val("#f-who")||"(not given)"));
+  L.push("  Needed by:          "+(val("#f-date")||"(no date given)"));
+  L.push("");
+  var flags=ticked("flags");
+  L.push("CONSTRAINTS THAT CHANGE THE BUILD");
+  L.push(flags.length ? flags.map(function(t){ return "  - "+t; }).join("\n") : "  (none flagged)");
+  L.push("");
+  L.push(block("ANYTHING ELSE", val("#f-notes")));
+  L.push("---");
+  L.push("Generated from the Interactive Canvas Plugins page.");
+  return L.join("\n");
+}
+
+function filledCount(){
+  var n=0;
+  ["#f-name","#f-email","#f-course","#f-size","#f-stuck","#f-artifact","#f-current","#f-when","#f-who","#f-date","#f-notes"]
+    .forEach(function(id){ if(val(id)) n++; });
+  n += ticked("types").length ? 1 : 0;
+  n += ticked("flags").length ? 1 : 0;
+  return n;
+}
+
+function build(quiet){
+  var t=buildText();
+  var box=$("#out");
+  var keep=box.scrollTop;
+  box.value=t;
+  box.scrollTop = quiet ? keep : 0;
+  if(quiet) return t;
+  var f=filledCount();
+  if(!f){
+    setStatus("The form is empty, so the request below is a blank template. Fill in even one or two fields and it gets useful.","warn");
+  } else if(!val("#f-stuck")){
+    setStatus("Request built. The one field worth going back for is “where do students get stuck” — everything else is easier to guess than that.","warn");
+  } else {
+    setStatus("Request built from "+f+" field"+(f===1?"":"s")+". Copy it, or use “Open in email” to send it.","ok");
+  }
+  return t;
+}
+
+function copyText(text,okMsg){
+  var done = okMsg || "Copied. Paste it into an email to akesha@gmail.com.";
+  function fallback(){
+    var ta=$("#out");
+    ta.removeAttribute("readonly");
+    ta.select();
+    var ok=false;
+    try{ ok=document.execCommand("copy"); }catch(e){}
+    ta.setAttribute("readonly","readonly");
+    setStatus(ok ? done
+                 : "This browser blocked copying. Select the text in the box below and copy it manually.",
+              ok ? "ok" : "warn");
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){ setStatus(done,"ok"); }, fallback);
+  } else { fallback(); }
+}
+
+$("#btn-build").addEventListener("click", function(){
+  build();
+  var box=$("#out");
+  box.focus();
+  if(box.setSelectionRange){ try{ box.setSelectionRange(0,0); }catch(e){} }
+  box.scrollTop=0;
+});
+$("#btn-copy").addEventListener("click", function(){ copyText(build(true)); });
+$("#btn-mail").addEventListener("click", function(){
+  var body=build(true);
+  var who=val("#f-course") || val("#f-name") || "a course";
+  var url="mailto:akesha@gmail.com?subject="+encodeURIComponent("Canvas plugin request — "+who)+
+          "&body="+encodeURIComponent(body);
+  if(url.length>1900){
+    copyText(body, "That request is too long for an email link, so it has been copied instead. Paste it into a new message to akesha@gmail.com.");
+    return;
+  }
+  window.location.href=url;
+  setStatus("Your email client should be opening with the request in the body. If nothing happened, use “Copy to clipboard” instead.","ok");
+});
+$("#btn-clear").addEventListener("click", function(){
+  if(!window.confirm("Clear every field in the request form?")) return;
+  $("#req-form").reset();
+  $("#out").value="";
+  setStatus("Form cleared.","ok");
+  $("#f-name").focus();
+});
+
+$$("#req-form input, #req-form select, #req-form textarea").forEach(function(n){
+  if(n.id==="out") return;
+  n.addEventListener("input", function(){ if($("#out").value) build(true); });
+  n.addEventListener("change", function(){ if($("#out").value) build(true); });
+});
+})();
+</script>
+</body>
+</html>

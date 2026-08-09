@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Decomposition Builder — Time Management Module</title>
+<style>
+:root{
+  --ink:#16181d;--ink-soft:#3d424d;--line:#8b909b;--line-soft:#c9cdd6;
+  --bg:#fff;--bg-soft:#f4f5f8;--focus:#0b3d91;--accent:#0b3d91;
+  --good:#1f5e46;--warnc:#8a5200;--bad:#8c1c2b;--info:#1b4f8c;
+  --good-bg:#e7f4ea;--warn-bg:#fdf3e0;--bad-bg:#fbe9eb;--info-bg:#e8eefb;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:1rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .35rem}
+h2{font-size:1.2rem;margin:2rem 0 .5rem;padding-bottom:.3rem;border-bottom:2px solid var(--line-soft)}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+p{margin:.5rem 0}
+a{color:var(--accent)}
+code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+  background:var(--bg-soft);padding:.05em .35em;border-radius:3px;border:1px solid var(--line-soft)}
+.lede{color:var(--ink-soft);max-width:70ch;margin-bottom:1rem}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--accent);padding:.6rem 1rem;z-index:100;border:2px solid var(--accent)}
+.skip:focus{left:.5rem;top:.5rem}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:3px}
+
+details.help,details.panel{border:1px solid var(--line-soft);border-radius:8px;padding:.25rem .75rem;background:var(--bg-soft);margin:1rem 0}
+details.help summary,details.panel summary{cursor:pointer;font-weight:600;padding:.55rem 0;min-height:24px}
+details.help ul,details.help ol,details.panel ul,details.panel ol{margin:.25rem 0 .75rem;padding-left:1.3rem}
+details.help li,details.panel li{margin:.35rem 0}
+details.panel{background:var(--info-bg);border-color:var(--info)}
+details.panel table{width:100%;border-collapse:collapse;margin:.5rem 0 .75rem;font-size:.9rem;background:#fff}
+details.panel th,details.panel td{border:1px solid var(--line-soft);padding:.35rem .5rem;text-align:left}
+details.panel thead th{background:var(--bg-soft)}
+
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 1rem;padding:.5rem 1rem 1rem}
+legend{font-weight:700;padding:0 .4rem}
+.field{display:flex;flex-direction:column;gap:.25rem;margin:.5rem 0}
+.field label,label.lbl{font-weight:600;font-size:.95rem}
+.row{display:flex;flex-wrap:wrap;gap:.9rem;align-items:flex-end}
+input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{
+  font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);
+  border-radius:6px;padding:.45rem .55rem;min-height:44px;max-width:100%}
+input[type=number]{width:7rem}
+textarea{min-height:5rem;width:100%;resize:vertical}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;flex:0 0 24px;margin:0;cursor:pointer}
+.hint{font-size:.85rem;color:var(--ink-soft)}
+.check{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;font-weight:600;font-size:.92rem;cursor:pointer}
+
+.btn{font:inherit;font-weight:600;cursor:pointer;min-height:44px;padding:.5rem 1rem;
+  border:2px solid var(--accent);border-radius:8px;background:#fff;color:var(--accent)}
+.btn:hover{background:var(--info-bg)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#092e6d}
+.btn-quiet{border-color:var(--line);color:var(--ink)}
+.btn-quiet:hover{background:var(--bg-soft)}
+.btn-sm{min-height:32px;min-width:32px;padding:.2rem .55rem;font-size:.85rem}
+.btn-danger{border-color:var(--bad);color:var(--bad)}
+.btn-danger:hover{background:var(--bad-bg)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+
+table.data{border-collapse:collapse;width:100%;font-size:.95rem;background:#fff}
+table.data caption{text-align:left;padding:.4rem 0;font-weight:600;color:var(--ink-soft);font-size:.9rem}
+table.data th,table.data td{border:1px solid var(--line-soft);padding:.4rem .55rem;text-align:left;vertical-align:middle}
+table.data thead th{background:var(--bg-soft)}
+table.data td.num,table.data th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.data tr.sum td,table.data tr.sum th{font-weight:700;background:var(--bg-soft)}
+.tscroll{overflow-x:auto;border:1px solid var(--line-soft);border-radius:8px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem;margin:.75rem 0}
+.card{border:1px solid var(--line-soft);border-radius:8px;padding:.6rem .8rem;background:var(--bg-soft)}
+.card .n{font-size:1.5rem;font-weight:800;display:block;line-height:1.2}
+.card .k{font-size:.85rem;color:var(--ink-soft)}
+.card[data-tone=good]{border-color:var(--good);background:var(--good-bg)}
+.card[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.card[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+
+.advice{border:2px solid var(--line-soft);border-radius:8px;padding:.75rem 1rem;background:#fff}
+.advice ul{margin:.4rem 0 0;padding-left:1.2rem}
+.advice li{margin:.4rem 0}
+.advice li.warn::marker{content:"! "}
+.tag{display:inline-block;font-size:.75rem;font-weight:800;padding:.1rem .45rem;border-radius:4px;
+  border:1px solid rgba(0,0,0,.35);color:#fff;white-space:nowrap;vertical-align:1px}
+.tag-good{background:var(--good)} .tag-warn{background:var(--warnc)}
+.tag-bad{background:var(--bad)} .tag-info{background:var(--info)} .tag-grey{background:#4a4f5a}
+
+.status{margin:1rem 0;padding:.65rem .85rem;border-radius:8px;border:2px solid var(--line-soft);
+  background:var(--bg-soft);font-size:.95rem;min-height:24px}
+.status[data-tone=ok]{border-color:var(--good);background:var(--good-bg)}
+.status[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.status[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.bar-track{background:var(--bg-soft);border:1px solid var(--line-soft);border-radius:5px;height:14px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent)}
+.minibar{display:block;height:9px;border-radius:5px;background:var(--accent);min-width:2px;margin-top:3px}
+
+footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--line-soft);font-size:.85rem;color:var(--ink-soft)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  @page{margin:14mm}
+  body{padding:0;font-size:11px}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .noprint,details.help,details.panel,.actions,.status,.btn,.skip{display:none!important}
+  .lede{font-size:10px}
+  h2{page-break-after:avoid;margin:.8rem 0 .3rem}
+  .tscroll{overflow:visible;border:0}
+  table.data{page-break-inside:auto}
+  table.data tr{page-break-inside:avoid}
+  table.data th,table.data td{padding:.15rem .35rem}
+  input[type=text],input[type=number],input[type=date],select{border:0;padding:0;min-height:0;
+    -webkit-appearance:none;appearance:none}
+  textarea{border:1px solid #999;min-height:3rem}
+  .card{page-break-inside:avoid}
+  ::placeholder{color:transparent!important}
+}
+
+.tree{list-style:none;margin:0;padding:0}
+.tree li{margin:0 0 .35rem}
+.node{border:1px solid var(--line-soft);border-radius:8px;background:#fff;padding:.45rem .6rem}
+.node[data-depth="1"]{margin-left:1.5rem;border-left:4px solid var(--line-soft)}
+.node[data-depth="2"]{margin-left:3rem;border-left:4px solid var(--line)}
+.node[data-depth="3"]{margin-left:4.5rem;border-left:4px solid var(--accent)}
+.node.leaf-flag{border-color:var(--warnc);background:var(--warn-bg)}
+.node.parent{background:var(--bg-soft)}
+.node-top{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.node-top .title{flex:1 1 18rem;min-width:12rem}
+.node-hours{width:6.5rem}
+.node-meta{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.35rem;font-size:.85rem;color:var(--ink-soft)}
+.node-btns{display:flex;flex-wrap:wrap;gap:.25rem}
+.rollup{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dep-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.35rem}
+.dep-row label{font-size:.85rem;font-weight:600}
+.dep-row select{min-height:36px;padding:.2rem .4rem;font-size:.88rem}
+ol.order{padding-left:1.4rem}
+ol.order li{margin:.25rem 0}
+@media print{
+  .node-btns,.add-bar{display:none!important}
+  .node{page-break-inside:avoid;padding:.15rem .3rem;margin-bottom:.1rem}
+  input.title{font-weight:600}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main-work">Skip to the breakdown</a>
+<div class="wrap">
+
+<header>
+  <h1>Task Decomposition Builder</h1>
+  <p class="lede">"Write the final report" is not a task. It is a wish with a deadline attached. Break the work down until every bottom-level item is something you could start tomorrow morning without deciding anything first.</p>
+</header>
+
+<details class="help">
+  <summary>How to use this tool</summary>
+  <ol>
+    <li>Name the deliverable at the top — the whole thing you owe someone.</li>
+    <li>Add the major pieces. Use <strong>Add sub-task</strong> to break a piece into smaller pieces, up to three levels deep.</li>
+    <li>Put an hour estimate on the <em>bottom-level</em> items only. Parent rows add themselves up.</li>
+    <li>Watch for the flags. Anything over the threshold gets marked <span class="tag tag-warn">too big</span> — that is the tool telling you it is still a project, not a task.</li>
+    <li>Set "blocked by" where one item genuinely cannot start until another finishes. The suggested order at the bottom respects those.</li>
+  </ol>
+  <p><strong>The test that matters:</strong> could a reasonably competent stranger pick up this item and know what "done" looks like? If not, it needs breaking down further — or a clearer name.</p>
+  <p>Every control is a button or a form field. Nothing requires dragging or a mouse.</p>
+</details>
+
+<details class="panel">
+  <summary>How this maps to Jira and similar trackers</summary>
+  <table>
+    <caption class="visually-hidden">Mapping between this tool and common tracker vocabulary</caption>
+    <thead><tr><th scope="col">Here</th><th scope="col">Jira</th><th scope="col">Asana / Trello / Linear</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Deliverable</th><td>Epic (or Initiative)</td><td>Project / Board</td></tr>
+      <tr><th scope="row">Top-level item</th><td>Story</td><td>Task / Card</td></tr>
+      <tr><th scope="row">Sub-task</th><td>Sub-task</td><td>Subtask / Checklist item</td></tr>
+      <tr><th scope="row">Hour estimate</th><td>Original Estimate (or Story Points)</td><td>Estimated time</td></tr>
+      <tr><th scope="row">Blocked by</th><td>"is blocked by" issue link</td><td>Dependency / Blocked-by</td></tr>
+    </tbody>
+  </table>
+  <p>The vocabulary differs; the thinking does not. Teams argue about hours vs. story points constantly — the shared idea is that work you cannot size is work you do not understand yet.</p>
+</details>
+
+<main id="main-work">
+
+<fieldset>
+  <legend>The deliverable</legend>
+  <div class="row">
+    <div class="field" style="flex:1 1 22rem">
+      <label for="deliverable">What do you owe, and to whom?</label>
+      <input type="text" id="deliverable" maxlength="120" placeholder="e.g. Capstone design review packet — due to Prof. Reyes">
+    </div>
+    <div class="field">
+      <label for="due">Due date (optional)</label>
+      <input type="date" id="due">
+    </div>
+    <div class="field">
+      <label for="threshold">Flag anything over (hours)</label>
+      <input type="number" id="threshold" min="0.5" max="40" step="0.5" value="4">
+    </div>
+  </div>
+  <p class="hint">Four hours is a common rule of thumb: if a bottom-level item is bigger than about half a working day, you probably cannot picture it clearly enough to start it.</p>
+</fieldset>
+
+<section aria-labelledby="tree-h">
+  <h2 id="tree-h">The breakdown</h2>
+  <ul class="tree" id="tree"></ul>
+  <div class="actions add-bar">
+    <button type="button" class="btn" id="btn-add-top">Add a top-level item</button>
+    <button type="button" class="btn btn-quiet" id="btn-example">Load an example</button>
+  </div>
+  <p class="status" id="live" role="status" aria-live="polite">No items yet. Add a top-level item to start.</p>
+</section>
+
+<section aria-labelledby="stats-h">
+  <h2 id="stats-h">What the breakdown says</h2>
+  <div class="cards" id="cards"></div>
+  <div class="advice" id="advice"><p>Add a few items and observations will appear here.</p></div>
+</section>
+
+<section aria-labelledby="order-h">
+  <h2 id="order-h">Suggested order</h2>
+  <p class="hint">Bottom-level items only, ordered so nothing starts before the thing it is blocked by has finished. Items with no dependencies keep the order you entered them.</p>
+  <ol class="order" id="order"><li class="hint">Nothing to order yet.</li></ol>
+</section>
+
+<section aria-labelledby="note-h">
+  <h2 id="note-h">One more question</h2>
+  <div class="field">
+    <label for="unknown">Which item are you least sure how to do? That is where the schedule will break, so what is your plan for finding out — and by when?</label>
+    <textarea id="unknown"></textarea>
+  </div>
+</section>
+
+<section aria-labelledby="save-h" class="noprint">
+  <h2 id="save-h">Keep your work</h2>
+  <p>This tool remembers your work in this browser on this device. Nothing is sent anywhere.</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="btn-print">Print / Save as PDF</button>
+    <button type="button" class="btn" id="btn-copy">Copy summary to clipboard</button>
+    <button type="button" class="btn" id="btn-save">Download save file</button>
+    <button type="button" class="btn" id="btn-load">Open save file</button>
+    <button type="button" class="btn btn-quiet" id="btn-reset">Clear everything</button>
+    <input type="file" id="file-input" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true">
+  </div>
+  <p class="status" id="save-status" role="status" aria-live="polite">Autosave is on.</p>
+</section>
+
+</main>
+<footer><p>Task Decomposition Builder — Time Management module. Built to WCAG 2.2 AA. All work stays on your own device.</p></footer>
+</div>
+
+<script>
+/* Shared kit for the Time Management interactive tools.
+   Exposes window.TMW. Every tool supplies its own state shape and summary text. */
+var TMW = (function(){
+"use strict";
+
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+
+var storageOK = (function(){
+  try{ window.localStorage.setItem("__tmw","1"); window.localStorage.removeItem("__tmw"); return true; }
+  catch(e){ return false; }
+})();
+
+function el(tag,cls,text){
+  var n=document.createElement(tag);
+  if(cls) n.className=cls;
+  if(text!==undefined && text!==null) n.textContent=String(text);
+  return n;
+}
+function clear(node){ while(node && node.firstChild) node.removeChild(node.firstChild); }
+
+/* ---- announcements ---- */
+var liveTimer=null;
+function live(msg){
+  var node=$("#live"); if(!node) return;
+  clearTimeout(liveTimer);
+  liveTimer=setTimeout(function(){ node.textContent=msg; },180);
+}
+function status(msg,tone){
+  var node=$("#save-status"); if(!node) return;
+  node.textContent=msg;
+  if(tone) node.setAttribute("data-tone",tone); else node.removeAttribute("data-tone");
+}
+
+/* ---- files ---- */
+function download(name,text,type){
+  var blob=new Blob([text],{type:type||"application/json"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); },2000);
+}
+function copy(text){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.setAttribute("readonly","");
+    ta.style.position="fixed"; ta.style.top="-1000px";
+    document.body.appendChild(ta); ta.select();
+    var ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+    status(ok ? "Summary copied. Paste it into your Canvas submission."
+              : "This browser blocked copying. Use Download save file instead.", ok?"ok":"warn");
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){
+      status("Summary copied. Paste it into your Canvas submission.","ok");
+    }, fallback);
+  } else { fallback(); }
+}
+
+/* ---- numbers ---- */
+function num(v,d){ var n=parseFloat(v); return isNaN(n) ? (d===undefined?0:d) : n; }
+function round(n,p){ var f=Math.pow(10,p===undefined?1:p); return Math.round(n*f)/f; }
+function plural(n,one,many){ return n+" "+(n===1?one:(many||one+"s")); }
+function vb(n,sing,plur){ return n===1?sing:plur; }
+function pad(n){ return (n<10?"0":"")+n; }
+function hm(mins){
+  mins=Math.round(mins);
+  var h=Math.floor(mins/60), m=mins%60;
+  return h ? h+"h "+pad(m)+"m" : m+"m";
+}
+function today(){
+  var d=new Date();
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function parseDate(s){
+  if(!s) return null;
+  var p=String(s).split("-");
+  if(p.length!==3) return null;
+  var d=new Date(+p[0], +p[1]-1, +p[2]);
+  return isNaN(d.getTime()) ? null : d;
+}
+function fmtDate(d){
+  if(!d) return "";
+  var days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  return days[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate();
+}
+function addDays(d,n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+
+/* ---- vague language detection, shared by several tools ---- */
+/* Words that are vague wherever they appear — used for goal statements. */
+var VAGUE_ANY=["better","more","improve","improved","some","stuff","things","various",
+  "asap","soon","a lot","effectively","efficiently","successfully","properly","regularly","consistently"];
+/* Openers that make a TASK name vague. Only checked at the start of a title, because
+   word sense matters: "review the draft" is vague, "the review panel" is not. */
+var VAGUE_LEAD=["work on","working on","look into","looking into","deal with","figure out",
+  "get started on","start on","think about","touch base on","dig into","flesh out","follow up on",
+  "understand","learn about","learn","familiarize","explore","research","review","study",
+  "continue","finish up","do","handle","address","prepare","organize","plan","discuss","consider"];
+
+function vagueWords(text){
+  var t=" "+String(text||"").toLowerCase().replace(/[^\w\s]/g," ")+" ";
+  var hits=[];
+  VAGUE_ANY.forEach(function(w){ if(t.indexOf(" "+w+" ")>-1) hits.push(w); });
+  return hits;
+}
+function vagueLead(text){
+  var t=String(text||"").toLowerCase().replace(/^\s+/,"");
+  var best=null;
+  VAGUE_LEAD.forEach(function(w){
+    if(t.indexOf(w)===0){
+      var after=t.charAt(w.length);
+      if(after==="" || after===" "){ if(!best || w.length>best.length) best=w; }
+    }
+  });
+  return best;
+}
+function hasNumber(text){ return /\d/.test(String(text||"")); }
+
+/* ---- export wiring ----
+   opts: {key, filename, tool, getState, setState, resetState, summary, afterLoad}
+*/
+function wire(opts){
+  var K=opts.key;
+
+  function save(){
+    if(!storageOK) return;
+    try{ localStorage.setItem(K, JSON.stringify(opts.getState())); }catch(e){}
+  }
+  function restore(){
+    if(!storageOK) return false;
+    try{
+      var raw=localStorage.getItem(K);
+      if(!raw) return false;
+      var o=JSON.parse(raw);
+      if(!o) return false;
+      opts.setState(o);
+      return true;
+    }catch(e){ return false; }
+  }
+
+  var printBtn=$("#btn-print"), copyBtn=$("#btn-copy"), saveBtn=$("#btn-save"),
+      loadBtn=$("#btn-load"), fileIn=$("#file-input"), resetBtn=$("#btn-reset");
+
+  if(printBtn) printBtn.addEventListener("click", function(){ window.print(); });
+  if(copyBtn)  copyBtn.addEventListener("click", function(){ copy(opts.summary()); });
+  if(saveBtn)  saveBtn.addEventListener("click", function(){
+    download(opts.filename, JSON.stringify({tool:opts.tool,version:1,data:opts.getState()},null,2));
+    status("Save file downloaded. Keep it somewhere you will find it again.","ok");
+  });
+  if(loadBtn && fileIn){
+    loadBtn.addEventListener("click", function(){ fileIn.click(); });
+    fileIn.addEventListener("change", function(){
+      var f=this.files && this.files[0];
+      this.value="";
+      if(!f) return;
+      var fr=new FileReader();
+      fr.onload=function(){
+        try{
+          var o=JSON.parse(fr.result);
+          var d=(o && o.data) ? o.data : o;
+          if(!d || typeof d!=="object") throw new Error("bad");
+          opts.setState(d);
+          save();
+          status("Save file loaded.","ok");
+          if(opts.afterLoad) opts.afterLoad();
+        }catch(e){
+          status("That file could not be read. Choose the .json file this tool created.","warn");
+        }
+      };
+      fr.readAsText(f);
+    });
+  }
+  if(resetBtn) resetBtn.addEventListener("click", function(){
+    if(!window.confirm(opts.resetPrompt || "Clear everything in this tool? This cannot be undone.")) return;
+    opts.resetState();
+    save();
+    status("Everything cleared.","ok");
+  });
+
+  if(!storageOK){
+    status("This page cannot store data in your browser here (common inside an LMS frame). Use Download save file before you close the page.","warn");
+  }
+
+  return { save:save, restore:restore };
+}
+
+return {
+  $:$, $$:$$, el:el, clear:clear,
+  storageOK:storageOK,
+  live:live, status:status,
+  download:download, copy:copy, wire:wire,
+  num:num, round:round, plural:plural, vb:vb, hm:hm, pad:pad,
+  today:today, parseDate:parseDate, fmtDate:fmtDate, addDays:addDays, daysBetween:daysBetween,
+  vagueWords:vagueWords, vagueLead:vagueLead, hasNumber:hasNumber
+};
+})();
+
+(function(){
+"use strict";
+var $=TMW.$, el=TMW.el, num=TMW.num, round=TMW.round;
+var MAXDEPTH=3, nextId=1;
+var state={deliverable:"",due:"",threshold:4,rows:[],unknown:""};
+var store;
+
+function mkRow(title,depth){ return {id:"t"+(nextId++), title:title||"", depth:depth||0, hours:"", dep:""}; }
+
+/* ---- structure helpers ---- */
+function isLeaf(i){
+  var r=state.rows[i], n=state.rows[i+1];
+  return !n || n.depth<=r.depth;
+}
+function descendants(i){
+  var out=[], d=state.rows[i].depth;
+  for(var j=i+1;j<state.rows.length;j++){
+    if(state.rows[j].depth<=d) break;
+    out.push(j);
+  }
+  return out;
+}
+function rollup(i){
+  if(isLeaf(i)) return num(state.rows[i].hours,0);
+  var sum=0;
+  descendants(i).forEach(function(j){ if(isLeaf(j)) sum+=num(state.rows[j].hours,0); });
+  return sum;
+}
+function leafIndexes(){
+  var out=[];
+  for(var i=0;i<state.rows.length;i++) if(isLeaf(i)) out.push(i);
+  return out;
+}
+function byId(id){
+  for(var i=0;i<state.rows.length;i++) if(state.rows[i].id===id) return state.rows[i];
+  return null;
+}
+function indexOfId(id){
+  for(var i=0;i<state.rows.length;i++) if(state.rows[i].id===id) return i;
+  return -1;
+}
+
+/* ---- mutations ---- */
+function addAfter(i,depth){
+  var block = i<0 ? -1 : i+descendants(i).length;
+  var r=mkRow("",depth);
+  state.rows.splice(block+1,0,r);
+  return r.id;
+}
+function removeAt(i){
+  var n=1+descendants(i).length;
+  state.rows.splice(i,n);
+}
+function indent(i){
+  if(i===0) return false;
+  var prev=state.rows[i-1];
+  if(state.rows[i].depth>prev.depth) return false;
+  if(state.rows[i].depth>=MAXDEPTH) return false;
+  var delta=1;
+  var kids=descendants(i);
+  state.rows[i].depth+=delta;
+  kids.forEach(function(j){ state.rows[j].depth+=delta; });
+  return true;
+}
+function outdent(i){
+  if(state.rows[i].depth===0) return false;
+  var kids=descendants(i);
+  state.rows[i].depth-=1;
+  kids.forEach(function(j){ state.rows[j].depth-=1; });
+  return true;
+}
+function moveBlock(i,dir){
+  var size=1+descendants(i).length;
+  if(dir<0){
+    if(i===0) return false;
+    var pStart=i-1;
+    while(pStart>0 && state.rows[pStart].depth>state.rows[i].depth) pStart--;
+    if(state.rows[pStart].depth!==state.rows[i].depth) return false;
+    var block=state.rows.splice(i,size);
+    state.rows.splice.apply(state.rows,[pStart,0].concat(block));
+    return pStart;
+  } else {
+    var after=i+size;
+    if(after>=state.rows.length) return false;
+    if(state.rows[after].depth!==state.rows[i].depth) return false;
+    var nSize=1+descendants(after).length;
+    var blk=state.rows.splice(i,size);
+    state.rows.splice.apply(state.rows,[i+nSize,0].concat(blk));
+    return i+nSize;
+  }
+}
+
+/* ---- flags ---- */
+function flagsFor(i){
+  var r=state.rows[i], f=[];
+  if(!isLeaf(i)) return f;
+  var h=num(r.hours,-1);
+  if(!r.title.trim()) f.push({t:"unnamed",c:"grey",why:"no name yet"});
+  if(h<0) f.push({t:"no estimate",c:"warn",why:"an item without an estimate cannot be scheduled"});
+  else if(h>num(state.threshold,4)) f.push({t:"too big",c:"warn",why:"break this into smaller pieces"});
+  var v=TMW.vagueLead(r.title);
+  if(v) f.push({t:"vague",c:"warn",why:'starts with "'+v+'" — name the finished thing instead'});
+  return f;
+}
+
+/* ---- render ---- */
+function render(){
+  var tree=$("#tree");
+  TMW.clear(tree);
+  state.rows.forEach(function(r,i){
+    var li=el("li");
+    var leaf=isLeaf(i);
+    var f=flagsFor(i);
+    var node=el("div","node"+(leaf?"":" parent")+(f.some(function(x){return x.c==="warn";})?" leaf-flag":""));
+    node.setAttribute("data-depth",String(r.depth));
+
+    var top=el("div","node-top");
+    var ti=el("input","title");
+    ti.type="text"; ti.value=r.title; ti.maxLength=120;
+    ti.placeholder = r.depth===0 ? "A major piece of the deliverable" : "Something you could start tomorrow morning";
+    ti.setAttribute("aria-label","Item name, level "+(r.depth+1));
+    ti.addEventListener("input",function(){ r.title=this.value; refreshSoft(); });
+    top.appendChild(ti);
+
+    if(leaf){
+      var hi=el("input","node-hours");
+      hi.type="number"; hi.min="0"; hi.step="0.5"; hi.value=r.hours;
+      hi.placeholder="hrs";
+      hi.setAttribute("aria-label","Estimated hours for "+(r.title||"this item"));
+      hi.addEventListener("input",function(){ r.hours=this.value; refreshSoft(); });
+      top.appendChild(hi);
+    } else {
+      var ru=el("span","rollup", round(rollup(i),1)+" h total");
+      top.appendChild(ru);
+    }
+
+    var btns=el("div","node-btns");
+    function mk(label,aria,fn,cls){
+      var b=el("button","btn btn-sm "+(cls||"btn-quiet"),label);
+      b.type="button"; b.setAttribute("aria-label",aria);
+      b.addEventListener("click",fn);
+      btns.appendChild(b);
+      return b;
+    }
+    var nameFor = r.title.trim() || "unnamed item";
+    mk("+ Sub","Add a sub-task under "+nameFor,function(){
+      if(r.depth>=MAXDEPTH){ TMW.live("Three levels is the limit. If you need a fourth, this deliverable is really two deliverables."); return; }
+      var id=addAfter(i,r.depth+1);
+      render(); focusRow(id);
+      TMW.live("Sub-task added under "+nameFor+".");
+    });
+    mk("+ After","Add an item after "+nameFor,function(){
+      var id=addAfter(i,r.depth);
+      render(); focusRow(id);
+      TMW.live("Item added after "+nameFor+".");
+    });
+    mk("→","Indent "+nameFor,function(){
+      if(indent(i)){ render(); focusRow(r.id); TMW.live(nameFor+" indented to level "+(r.depth+1)+"."); }
+      else TMW.live("Cannot indent this item any further.");
+    });
+    mk("←","Outdent "+nameFor,function(){
+      if(outdent(i)){ render(); focusRow(r.id); TMW.live(nameFor+" outdented to level "+(r.depth+1)+"."); }
+      else TMW.live("Already at the top level.");
+    });
+    mk("↑","Move "+nameFor+" up",function(){
+      if(moveBlock(i,-1)!==false){ render(); focusRow(r.id); TMW.live(nameFor+" moved up."); }
+      else TMW.live("Cannot move up from here.");
+    });
+    mk("↓","Move "+nameFor+" down",function(){
+      if(moveBlock(i,1)!==false){ render(); focusRow(r.id); TMW.live(nameFor+" moved down."); }
+      else TMW.live("Cannot move down from here.");
+    });
+    mk("Delete","Delete "+nameFor+(leaf?"":" and everything under it"),function(){
+      var n=1+descendants(i).length;
+      if(n>1 && !window.confirm("Delete “"+nameFor+"” and the "+(n-1)+" item(s) under it?")) return;
+      removeAt(i); render();
+      TMW.live("Deleted "+nameFor+".");
+    },"btn-danger");
+    top.appendChild(btns);
+    node.appendChild(top);
+
+    if(leaf){
+      var meta=el("div","node-meta");
+      f.forEach(function(x){
+        var t=el("span","tag tag-"+x.c,x.t);
+        meta.appendChild(t);
+        meta.appendChild(el("span",null,x.why));
+      });
+      if(!f.length) meta.appendChild(el("span",null,"ready to start"));
+      node.appendChild(meta);
+
+      var dr=el("div","dep-row");
+      var dl=el("label",null,"Blocked by");
+      var did="dep-"+r.id; dl.setAttribute("for",did);
+      var ds=el("select"); ds.id=did;
+      var o0=el("option","","— nothing —"); o0.value=""; ds.appendChild(o0);
+      leafIndexes().forEach(function(j){
+        if(j===i) return;
+        var o=el("option",null,state.rows[j].title.trim()||"(unnamed item)");
+        o.value=state.rows[j].id;
+        if(r.dep===state.rows[j].id) o.selected=true;
+        ds.appendChild(o);
+      });
+      ds.addEventListener("change",function(){ r.dep=this.value; refreshSoft(); });
+      dr.appendChild(dl); dr.appendChild(ds);
+      node.appendChild(dr);
+    }
+
+    li.appendChild(node);
+    tree.appendChild(li);
+  });
+  refreshSoft();
+}
+function focusRow(id){
+  var i=indexOfId(id);
+  if(i<0) return;
+  var inputs=TMW.$$(".node input.title");
+  if(inputs[i]) inputs[i].focus();
+}
+function refreshSoft(){ renderStats(); renderOrder(); if(store) store.save(); }
+
+function stats(){
+  var leaves=leafIndexes();
+  var total=0, tooBig=0, noEst=0, vague=0, maxDepth=0, deps=0;
+  leaves.forEach(function(i){
+    var r=state.rows[i], h=num(r.hours,-1);
+    if(h>=0) total+=h; else noEst++;
+    if(h>num(state.threshold,4)) tooBig++;
+    if(TMW.vagueLead(r.title)) vague++;
+    if(r.dep) deps++;
+  });
+  state.rows.forEach(function(r){ if(r.depth>maxDepth) maxDepth=r.depth; });
+  return {leaves:leaves.length,total:total,tooBig:tooBig,noEst:noEst,vague:vague,
+          depth:maxDepth+1,deps:deps,rows:state.rows.length};
+}
+
+function renderStats(){
+  var s=stats(), c=$("#cards");
+  TMW.clear(c);
+  function card(n,k,tone){
+    var d=el("div","card"); if(tone) d.setAttribute("data-tone",tone);
+    d.appendChild(el("span","n",n)); d.appendChild(el("span","k",k)); c.appendChild(d);
+  }
+  card(String(s.leaves),"bottom-level tasks");
+  card(round(s.total,1)+" h","total estimated", s.total>0?"good":null);
+  card(String(s.tooBig),"still too big", s.tooBig?"warn":"good");
+  card(String(s.noEst),"with no estimate", s.noEst?"warn":"good");
+
+  var adv=$("#advice"); TMW.clear(adv);
+  if(!s.rows){ adv.appendChild(el("p",null,"Add a few items and observations will appear here.")); return; }
+  var out=[];
+  if(s.tooBig) out.push("You have "+TMW.plural(s.tooBig,"bottom-level item")+" over your "+state.threshold+
+    "-hour threshold. Those are the ones that will slip. Break each one into the two or three things you would actually do in sequence.");
+  if(s.noEst) out.push(TMW.plural(s.noEst,"item")+TMW.vb(s.noEst," has"," have")+" no estimate. An unestimated task is invisible to a schedule — it takes whatever time is left, which is usually none.");
+  if(s.vague) out.push(s.vague+(s.vague===1?" item starts":" items start")+" with an activity verb like \"research,\" \"review\" or \"work on.\" Those name an activity, not a finished thing, so you can never tell when they are done. Rename them after the artifact: not \"research materials\" but \"one-page comparison table of three candidate alloys.\"");
+  if(s.depth===1 && s.leaves>=5) out.push("Everything is at one level. That is a list, not a breakdown. Try grouping related items under a parent — the groupings usually reveal a piece you forgot.");
+  if(s.leaves>=3 && !s.deps) out.push("Nothing is marked as blocked by anything else. Real projects almost always have at least one ordering constraint. If yours truly does not, you can parallelise freely — worth confirming rather than assuming.");
+  if(s.total>0 && s.leaves>0){
+    var avg=s.total/(s.leaves-s.noEst||1);
+    if(avg>0) out.push("Your average task is "+round(avg,1)+" hours. If that number is above about three, you are still thinking in sessions rather than in tasks.");
+  }
+  if(state.due){
+    var d=TMW.parseDate(state.due);
+    if(d){
+      var days=TMW.daysBetween(new Date(), d);
+      if(days>=0 && s.total>0){
+        out.push("You have "+TMW.plural(days,"day")+" until the deadline and "+round(s.total,1)+
+          " hours of work — about "+round(s.total/Math.max(1,days),1)+" hours per day if you start today and never lose a day. Decide now whether that is a plan or a fantasy.");
+      } else if(days<0){
+        out.push("The due date you entered has passed. If that is not a typo, the breakdown is now a triage list — mark what still has to happen and talk to whoever is waiting.");
+      }
+    }
+  }
+  if(!out.length) out.push("Nothing is flagged. Every bottom-level item is named after a finished thing, sized, and small enough to start. That is what a plan looks like.");
+  var ul=el("ul");
+  out.forEach(function(t){ ul.appendChild(el("li",null,t)); });
+  adv.appendChild(ul);
+}
+
+function renderOrder(){
+  var host=$("#order");
+  TMW.clear(host);
+  var leaves=leafIndexes().map(function(i){ return state.rows[i]; });
+  if(!leaves.length){ host.appendChild(el("li","hint","Nothing to order yet.")); return; }
+  var ids={}; leaves.forEach(function(r){ ids[r.id]=true; });
+  var placed={}, order=[], guard=0;
+  while(order.length<leaves.length && guard++<500){
+    var progressed=false;
+    leaves.forEach(function(r){
+      if(placed[r.id]) return;
+      if(r.dep && ids[r.dep] && !placed[r.dep]) return;
+      placed[r.id]=true; order.push(r); progressed=true;
+    });
+    if(!progressed) break;
+  }
+  var stuck=leaves.filter(function(r){ return !placed[r.id]; });
+  order.forEach(function(r){
+    var li=el("li");
+    li.appendChild(el("span",null,(r.title.trim()||"(unnamed item)")+
+      (r.hours!==""? " — "+round(num(r.hours,0),1)+" h":"")));
+    if(r.dep && ids[r.dep]){
+      var d=byId(r.dep);
+      li.appendChild(el("span"," hint"," (after: "+((d&&d.title.trim())||"(unnamed item)")+")"));
+    }
+    host.appendChild(li);
+  });
+  if(stuck.length){
+    var li=el("li");
+    li.appendChild(el("span","tag tag-bad","circular"));
+    li.appendChild(el("span",null," "+TMW.plural(stuck.length,"item")+
+      " block each other in a loop and cannot be ordered: "+
+      stuck.map(function(r){return r.title.trim()||"(unnamed)";}).join(", ")+
+      ". Something in that chain has to be able to start first."));
+    host.appendChild(li);
+  }
+}
+
+/* ---- example ---- */
+function loadExample(){
+  nextId=1;
+  state.deliverable="Capstone design review packet — due to Prof. Reyes";
+  state.threshold=4;
+  state.rows=[];
+  function add(title,depth,hours,dep){
+    var r=mkRow(title,depth); r.hours=hours===undefined?"":String(hours); r.dep=dep||"";
+    state.rows.push(r); return r.id;
+  }
+  add("Test rig characterisation",0);
+  var a=add("Calibrate load cell against known masses",1,2);
+  var b=add("Run 3 baseline trials at 10, 20, 30 N",1,3,a);
+  add("Plot baseline curves and check for drift",1,1.5,b);
+  add("Written report",0);
+  var c=add("Methods section draft (rig + procedure)",1,3,b);
+  add("Results section with the three baseline figures",1,2.5,c);
+  add("Two-page executive summary for the review panel",1,2,c);
+  add("Review presentation",0);
+  add("Eight-slide deck following the department template",1,3);
+  add("Two full run-throughs with the team, timed",1,1.5);
+  $("#deliverable").value=state.deliverable;
+  $("#threshold").value=state.threshold;
+  render();
+  TMW.live("Example loaded: "+stats().leaves+" bottom-level tasks.");
+}
+
+/* ---- summary ---- */
+function summary(){
+  var s=stats(), L=[];
+  L.push("TASK DECOMPOSITION");
+  L.push("Deliverable: "+(state.deliverable||"(not named)"));
+  if(state.due) L.push("Due: "+state.due);
+  L.push("");
+  L.push("BREAKDOWN");
+  state.rows.forEach(function(r,i){
+    var pad=new Array(r.depth+1).join("    ");
+    var leaf=isLeaf(i);
+    var line="  "+pad+"- "+(r.title.trim()||"(unnamed)");
+    if(leaf){
+      line += r.hours!=="" ? "  ["+round(num(r.hours,0),1)+" h]" : "  [no estimate]";
+      var f=flagsFor(i).map(function(x){return x.t;}).filter(function(t){return t!=="unnamed";});
+      if(f.length) line+="  <"+f.join(", ")+">";
+      if(r.dep){ var d=byId(r.dep); if(d) line+="  (after: "+(d.title.trim()||"unnamed")+")"; }
+    } else {
+      line += "  ["+round(rollup(i),1)+" h total]";
+    }
+    L.push(line);
+  });
+  L.push("");
+  L.push("TOTALS");
+  L.push("  Bottom-level tasks: "+s.leaves);
+  L.push("  Total estimated hours: "+round(s.total,1));
+  L.push("  Over the "+state.threshold+"-hour threshold: "+s.tooBig);
+  L.push("  Missing an estimate: "+s.noEst);
+  L.push("  Vaguely named: "+s.vague);
+  L.push("");
+  L.push("SUGGESTED ORDER");
+  TMW.$$("#order li").forEach(function(li,i){ L.push("  "+(i+1)+". "+li.textContent.trim()); });
+  L.push("");
+  L.push("BIGGEST UNKNOWN");
+  L.push("  "+(state.unknown.trim()||"(not answered)"));
+  return L.join("\n");
+}
+
+/* ---- boot ---- */
+function applyState(o){
+  state.deliverable=o.deliverable||"";
+  state.due=o.due||"";
+  state.threshold=o.threshold||4;
+  state.rows=Array.isArray(o.rows)?o.rows:[];
+  state.unknown=o.unknown||"";
+  var max=0;
+  state.rows.forEach(function(r){
+    var n=parseInt(String(r.id).replace(/\D/g,""),10);
+    if(!isNaN(n) && n>max) max=n;
+    if(typeof r.depth!=="number") r.depth=0;
+  });
+  nextId=max+1;
+  $("#deliverable").value=state.deliverable;
+  $("#due").value=state.due;
+  $("#threshold").value=state.threshold;
+  $("#unknown").value=state.unknown;
+  render();
+}
+
+store=TMW.wire({
+  key:"tmw.decompose.v1",
+  filename:"task-decomposition.json",
+  tool:"task-decomposition",
+  resetPrompt:"Clear the whole breakdown? This cannot be undone.",
+  getState:function(){ return state; },
+  setState:applyState,
+  resetState:function(){
+    applyState({deliverable:"",due:"",threshold:4,rows:[],unknown:""});
+    TMW.live("Breakdown cleared.");
+  },
+  summary:summary,
+  afterLoad:function(){ TMW.live("Save file loaded. "+stats().leaves+" bottom-level tasks."); }
+});
+
+$("#deliverable").addEventListener("input",function(){ state.deliverable=this.value; store.save(); });
+$("#due").addEventListener("change",function(){ state.due=this.value; refreshSoft(); });
+$("#threshold").addEventListener("input",function(){ state.threshold=num(this.value,4); render(); });
+$("#unknown").addEventListener("input",function(){ state.unknown=this.value; store.save(); });
+$("#btn-add-top").addEventListener("click",function(){
+  var id=addAfter(state.rows.length-1,0);
+  render(); focusRow(id);
+  TMW.live("Top-level item added.");
+});
+$("#btn-example").addEventListener("click",function(){
+  if(state.rows.length && !window.confirm("Replace what you have with the example breakdown?")) return;
+  loadExample();
+});
+
+if(!store.restore()){ applyState(state); }
+})();
+</script>
+</body>
+</html>

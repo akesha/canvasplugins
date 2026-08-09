@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly Schedule Builder — Time Management Workbook</title>
+<style>
+:root{
+  --ink:#16181d;
+  --ink-soft:#3d424d;
+  --line:#8b909b;
+  --line-soft:#c9cdd6;
+  --bg:#ffffff;
+  --bg-soft:#f4f5f8;
+  --focus:#0b3d91;
+  --accent:#0b3d91;
+  --cat-fixed:#1b4f8c;
+  --cat-academic:#0f6b63;
+  --cat-work:#6b3fa0;
+  --cat-human:#7a4a16;
+  --cat-personal:#a32b6b;
+  --cat-social:#b3541e;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;padding:1rem;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg);
+}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .35rem}
+h2{font-size:1.2rem;margin:2rem 0 .5rem;padding-bottom:.3rem;border-bottom:2px solid var(--line-soft)}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+p{margin:.5rem 0}
+a{color:var(--accent)}
+.lede{color:var(--ink-soft);max-width:70ch;margin-bottom:1rem}
+
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--accent);padding:.6rem 1rem;z-index:100;border:2px solid var(--accent)}
+.skip:focus{left:.5rem;top:.5rem}
+
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:3px}
+.no-focus-ring:focus{outline:none}
+
+details.help{border:1px solid var(--line-soft);border-radius:8px;padding:.25rem .75rem;background:var(--bg-soft);margin:1rem 0}
+details.help summary{cursor:pointer;font-weight:600;padding:.55rem 0;min-height:24px}
+details.help ul{margin:.25rem 0 .75rem;padding-left:1.3rem}
+details.help li{margin:.3rem 0}
+
+/* ---------- toolbar ---------- */
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 1rem;padding:.75rem 1rem 1rem}
+legend{font-weight:700;padding:0 .4rem}
+.brushes{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.25rem}
+.brush{position:relative}
+.brush input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.brush span{
+  display:flex;align-items:center;gap:.45rem;
+  min-height:44px;padding:.4rem .75rem;
+  border:2px solid var(--line);border-radius:8px;background:#fff;
+  font-size:.92rem;font-weight:600;cursor:pointer;
+}
+.brush .chip{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:26px;height:26px;flex:0 0 26px;border-radius:5px;
+  font-size:.8rem;font-weight:800;color:#fff;border:1px solid rgba(0,0,0,.35);
+}
+.brush input:checked + span{border-color:var(--accent);background:#e8eefb;box-shadow:inset 0 0 0 1px var(--accent)}
+.brush input:checked + span::after{content:"✓";font-weight:800;color:var(--accent)}
+.brush input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
+
+.label-row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;margin-top:1rem}
+.field{display:flex;flex-direction:column;gap:.25rem}
+.field label{font-weight:600;font-size:.9rem}
+input[type=text],textarea,select{
+  font:inherit;color:var(--ink);background:#fff;
+  border:2px solid var(--line);border-radius:6px;padding:.45rem .55rem;min-height:44px;
+}
+textarea{min-height:5.5rem;width:100%;resize:vertical}
+.hint{font-size:.85rem;color:var(--ink-soft)}
+
+/* ---------- buttons ---------- */
+.btn{
+  font:inherit;font-weight:600;cursor:pointer;
+  min-height:44px;padding:.5rem 1rem;
+  border:2px solid var(--accent);border-radius:8px;
+  background:#fff;color:var(--accent);
+}
+.btn:hover{background:#e8eefb}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#092e6d}
+.btn-quiet{border-color:var(--line);color:var(--ink)}
+.btn-quiet:hover{background:var(--bg-soft)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+
+/* ---------- grid ---------- */
+.grid-scroll{overflow-x:auto;border:1px solid var(--line-soft);border-radius:8px}
+table.grid{border-collapse:collapse;width:100%;min-width:760px;background:#fff}
+table.grid caption{text-align:left;padding:.6rem .75rem;font-weight:600;color:var(--ink-soft);font-size:.9rem}
+table.grid th,table.grid td{border:1px solid var(--line-soft);padding:0}
+table.grid thead th{
+  background:var(--bg-soft);padding:.5rem .25rem;font-size:.88rem;
+  position:sticky;top:0;z-index:2;border-bottom:2px solid var(--line);
+}
+table.grid th[scope=row]{
+  background:var(--bg-soft);font-size:.8rem;font-weight:700;
+  padding:0 .4rem;white-space:nowrap;text-align:right;width:64px;
+}
+.cell{
+  display:block;width:100%;min-height:34px;height:100%;
+  border:0;background:transparent;padding:2px 4px;margin:0;
+  font:inherit;font-size:.72rem;line-height:1.15;text-align:left;
+  color:var(--ink);cursor:pointer;overflow:hidden;
+  scroll-margin-top:4rem;scroll-margin-bottom:2rem;
+}
+.cell:hover{box-shadow:inset 0 0 0 2px var(--accent)}
+.cell:focus-visible{outline:3px solid var(--focus);outline-offset:-3px;border-radius:0}
+.cell .code{font-weight:800;font-size:.7rem;letter-spacing:.02em}
+.cell .txt{display:block;font-size:.68rem;opacity:.95;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell[data-cat]{color:#fff}
+.cell[data-cat=fixed]{background:var(--cat-fixed)}
+.cell[data-cat=academic]{background:var(--cat-academic)}
+.cell[data-cat=work]{background:var(--cat-work)}
+.cell[data-cat=human]{background:var(--cat-human)}
+.cell[data-cat=personal]{background:var(--cat-personal)}
+.cell[data-cat=social]{background:var(--cat-social)}
+.cell[data-flex="1"]{
+  background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 5px,transparent 5px 11px);
+  box-shadow:inset 0 0 0 3px #111;
+}
+.cell:not([data-cat])[data-flex="1"]{
+  background-color:#fff9d6;
+  background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.16) 0 5px,transparent 5px 11px);
+}
+.flexmark{float:right;font-weight:800}
+
+/* ---------- totals ---------- */
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:.5rem}
+table.tot{border-collapse:collapse;width:100%;font-size:.95rem}
+table.tot caption{text-align:left;font-weight:700;padding:.4rem 0}
+table.tot th,table.tot td{border:1px solid var(--line-soft);padding:.4rem .55rem;text-align:left}
+table.tot thead th{background:var(--bg-soft)}
+table.tot td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.tot tr.sum td,table.tot tr.sum th{font-weight:700;background:var(--bg-soft)}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.45);vertical-align:-2px;margin-right:.4rem}
+.bar{display:block;height:9px;border-radius:5px;background:var(--accent);min-width:2px;margin-top:3px}
+
+.status{
+  margin:1rem 0;padding:.65rem .85rem;border-radius:8px;
+  border:2px solid var(--line-soft);background:var(--bg-soft);font-size:.95rem;min-height:24px;
+}
+.status[data-tone=ok]{border-color:#1f6b34;background:#e7f4ea}
+.status[data-tone=warn]{border-color:#8a5a00;background:#fdf3e0}
+.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.qa{margin:1rem 0}
+.qa label{display:block;font-weight:600;margin-bottom:.3rem}
+
+footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--line-soft);font-size:.85rem;color:var(--ink-soft)}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-contrast: more){.cell{outline:1px solid #000;outline-offset:-1px}}
+
+@media print{
+  @page{size:landscape;margin:12mm}
+  body{padding:0;font-size:11px}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .noprint,details.help,.actions,fieldset.toolbar,.skip,.status{display:none!important}
+  .lede{font-size:10px;margin-bottom:.3rem}
+  h2{margin:.7rem 0 .3rem}
+  .grid-scroll{overflow:visible;border:0}
+  table.grid{min-width:0;page-break-inside:avoid}
+  table.grid caption{display:none}
+  table.grid thead th{position:static;padding:2px;font-size:9px}
+  table.grid th[scope=row]{font-size:8px;width:42px;padding:0 3px}
+  .cell{min-height:16px;font-size:7px;padding:0 2px;scroll-margin:0}
+  .cell .code{font-size:7px}
+  .cell .txt{font-size:6.5px}
+  ::placeholder{color:transparent!important}
+  h2{page-break-after:avoid}
+  textarea{border:1px solid #999;min-height:3rem}
+  .print-only{display:block!important}
+}
+.print-only{display:none}
+</style>
+</head>
+<body>
+<a class="skip" href="#grid-section">Skip to the schedule grid</a>
+<div class="wrap">
+
+<header>
+  <h1>Weekly Schedule Builder</h1>
+  <p class="lede">Map every hour of a typical week, then see how your time actually divides between school, work, and yourself. Nothing here is graded on being pretty — it is graded on being honest.</p>
+</header>
+
+<details class="help">
+  <summary>How to use this tool (and how to work it from the keyboard)</summary>
+  <ol>
+    <li>Pick a <strong>category</strong> from the buttons below. Type an optional short activity name next to it.</li>
+    <li>Select the hour blocks in the grid where that activity happens. Selecting a filled block again with the same category clears it.</li>
+    <li>Switch to <strong>Mark as flexible</strong> and select the hours you could move around if you had to. Those blocks get a striped pattern and a ✦ symbol.</li>
+    <li>Read your totals, then answer the two reflection questions at the bottom.</li>
+    <li>Save your work with <strong>Print / Save as PDF</strong>, <strong>Copy summary</strong>, or <strong>Download save file</strong>.</li>
+  </ol>
+  <h3>Keyboard</h3>
+  <ul>
+    <li><kbd>Tab</kbd> moves between the toolbar, the grid, and the buttons. The grid is a single tab stop.</li>
+    <li>Inside the grid, <kbd>Arrow</kbd> keys move between hour blocks; <kbd>Home</kbd> / <kbd>End</kbd> jump to the start or end of a day row; <kbd>Page Up</kbd> / <kbd>Page Down</kbd> jump to the top or bottom of a column.</li>
+    <li><kbd>Enter</kbd> or <kbd>Space</kbd> applies the current category. <kbd>Delete</kbd> or <kbd>Backspace</kbd> clears a block.</li>
+    <li>Hold <kbd>Shift</kbd> while selecting to fill everything between your last block and this one, down the same day.</li>
+  </ul>
+  <p>Every block is also readable as a normal table cell, so screen reader table navigation works as expected. Colour is never the only signal — each category also carries a letter code.</p>
+</details>
+
+<main>
+<fieldset class="toolbar">
+  <legend id="brush-legend">Step 1 — Choose what you are placing</legend>
+  <div class="brushes" role="radiogroup" aria-labelledby="brush-legend">
+    <!-- brushes injected --></div>
+  <div class="label-row">
+    <div class="field">
+      <label for="activity-label">Activity name (optional)</label>
+      <input type="text" id="activity-label" maxlength="28" placeholder="e.g. EDUC 500 lecture" autocomplete="off">
+    </div>
+    <p class="hint" style="max-width:34ch;margin:0 0 .5rem">Whatever is typed here gets attached to the blocks you select next, so you can tell two academic blocks apart.</p>
+  </div>
+</fieldset>
+
+<section id="grid-section" aria-labelledby="grid-h">
+  <h2 id="grid-h">Step 2 — Block out your week</h2>
+  <div class="grid-scroll">
+    <table class="grid" id="grid">
+      <caption>One row per hour from 5 AM through 4 AM. Select a block to apply the category you chose above.</caption>
+      <thead><tr><th scope="col"><span class="visually-hidden">Hour</span></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="status" id="live" role="status" aria-live="polite">No hours scheduled yet.</p>
+</section>
+
+<section aria-labelledby="tot-h">
+  <h2 id="tot-h">Step 3 — Check the arithmetic</h2>
+  <div class="totals">
+    <div>
+      <table class="tot" id="cat-table">
+        <caption>Hours by category</caption>
+        <thead><tr><th scope="col">Category</th><th scope="col">Hours</th><th scope="col">% of week</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div>
+      <table class="tot" id="grp-table">
+        <caption>The comparison that matters</caption>
+        <thead><tr><th scope="col">Grouping</th><th scope="col">Hours</th><th scope="col">% of week</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="hint">Percentages are of all 168 hours in a week. The grid covers 5 AM to 4 AM, which is the full 24 hours.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="ref-h">
+  <h2 id="ref-h">Step 4 — Reflect</h2>
+  <div class="qa">
+    <label for="q1">Compare your school and work hours against your personal and human-needs hours. Does this look like enough to keep yourself healthy? What is the evidence?</label>
+    <textarea id="q1"></textarea>
+  </div>
+  <div class="qa">
+    <label for="q2">Look at the blocks you marked flexible. Which of them are you actually willing to move, and what would you protect no matter what?</label>
+    <textarea id="q2"></textarea>
+  </div>
+</section>
+
+<section aria-labelledby="save-h" class="noprint">
+  <h2 id="save-h">Step 5 — Keep your work</h2>
+  <p>This tool remembers your work in this browser on this device. It does not send anything anywhere. If you switch devices or clear your browser data, use the save file.</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="btn-print">Print / Save as PDF</button>
+    <button type="button" class="btn" id="btn-copy">Copy summary to clipboard</button>
+    <button type="button" class="btn" id="btn-save">Download save file</button>
+    <button type="button" class="btn" id="btn-load">Open save file</button>
+    <button type="button" class="btn btn-quiet" id="btn-reset">Clear everything</button>
+    <input type="file" id="file-input" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true">
+  </div>
+  <p class="status" id="save-status" role="status" aria-live="polite">Autosave is on.</p>
+</section>
+</main>
+
+<footer>
+  <p>Weekly Schedule Builder — adapted from the Time Management Workbook. Built to WCAG 2.2 AA. All work stays on your own device.</p>
+</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var CATS = [
+  {id:"fixed",    code:"F", name:"Fixed commitments",    color:"#1b4f8c", group:"School & work"},
+  {id:"academic", code:"A", name:"Academic work",        color:"#0f6b63", group:"School & work"},
+  {id:"work",     code:"W", name:"Job / paid work",      color:"#6b3fa0", group:"School & work"},
+  {id:"human",    code:"H", name:"Human needs",          color:"#7a4a16", group:"Human needs"},
+  {id:"personal", code:"P", name:"Personal commitments", color:"#a32b6b", group:"Personal"},
+  {id:"social",   code:"S", name:"Socializing",          color:"#b3541e", group:"Personal"}
+];
+var DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+var HOURS = [];
+(function(){
+  for(var i=0;i<24;i++){
+    var h = (5+i)%24;
+    var ampm = h<12 ? "AM":"PM";
+    var disp = h%12===0 ? 12 : h%12;
+    HOURS.push({label:disp+" "+ampm, short:disp+(ampm==="AM"?"a":"p"), hour:h});
+  }
+})();
+var STORE_KEY = "tmw.weekly.v1";
+var state = {cells:{}, q1:"", q2:""};
+var brush = "fixed";
+var focusRow = 0, focusCol = 0, lastRow = null, lastCol = null;
+
+function $(s,r){return (r||document).querySelector(s);}
+function key(r,c){return r+"-"+c;}
+function catById(id){for(var i=0;i<CATS.length;i++){if(CATS[i].id===id)return CATS[i];}return null;}
+
+/* ---------- storage (guarded: LMS iframes can block it) ---------- */
+var storageOK = (function(){
+  try{ window.localStorage.setItem("__t","1"); window.localStorage.removeItem("__t"); return true; }
+  catch(e){ return false; }
+})();
+function save(){
+  if(!storageOK) return;
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+function load(){
+  if(!storageOK) return;
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    if(raw){ var o = JSON.parse(raw); if(o && o.cells){ state = {cells:o.cells||{}, q1:o.q1||"", q2:o.q2||""}; } }
+  }catch(e){}
+}
+
+/* ---------- build toolbar ---------- */
+function buildBrushes(){
+  var wrap = $(".brushes");
+  var items = CATS.concat([
+    {id:"flex", code:"✦", name:"Mark as flexible", color:"#fff9d6", ink:"#16181d"},
+    {id:"erase",code:"×", name:"Erase block",      color:"#ffffff", ink:"#16181d"}
+  ]);
+  items.forEach(function(c,i){
+    var lab = document.createElement("label");
+    lab.className = "brush";
+    var inp = document.createElement("input");
+    inp.type="radio"; inp.name="brush"; inp.value=c.id; inp.checked = (c.id===brush);
+    inp.addEventListener("change", function(){ brush = c.id; });
+    var sp = document.createElement("span");
+    var chip = document.createElement("span");
+    chip.className="chip"; chip.style.background=c.color; chip.textContent=c.code;
+    if(c.ink){ chip.style.color=c.ink; }
+    chip.setAttribute("aria-hidden","true");
+    sp.appendChild(chip);
+    sp.appendChild(document.createTextNode(c.name));
+    lab.appendChild(inp); lab.appendChild(sp);
+    wrap.appendChild(lab);
+  });
+}
+
+/* ---------- build grid ---------- */
+function buildGrid(){
+  var tbl = $("#grid");
+  var thr = tbl.tHead.rows[0];
+  DAYS.forEach(function(d){
+    var th = document.createElement("th");
+    th.scope="col"; th.textContent = d;
+    thr.appendChild(th);
+  });
+  var tb = tbl.tBodies[0];
+  HOURS.forEach(function(h,r){
+    var tr = document.createElement("tr");
+    var th = document.createElement("th");
+    th.scope="row"; th.textContent = h.label;
+    tr.appendChild(th);
+    DAYS.forEach(function(d,c){
+      var td = document.createElement("td");
+      var b = document.createElement("button");
+      b.type="button"; b.className="cell";
+      b.dataset.r=r; b.dataset.c=c;
+      b.tabIndex = (r===0 && c===0) ? 0 : -1;
+      b.addEventListener("click", onCellActivate);
+      b.addEventListener("keydown", onCellKey);
+      b.addEventListener("focus", function(){ focusRow=r; focusCol=c; });
+      td.appendChild(b);
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+}
+
+function cellAt(r,c){ return document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]'); }
+
+function applyTo(r,c,mode){
+  var k = key(r,c);
+  var cur = state.cells[k] || null;
+  var text = $("#activity-label").value.trim();
+  if(mode==="erase"){ delete state.cells[k]; return; }
+  if(mode==="flex"){
+    if(!cur){ state.cells[k] = {cat:null, text:"", flex:true}; }
+    else { cur.flex = !cur.flex; if(!cur.cat && !cur.flex) delete state.cells[k]; }
+    return;
+  }
+  if(cur && cur.cat===mode && cur.text===text){
+    cur.cat = null; cur.text="";
+    if(!cur.flex) delete state.cells[k];
+    return;
+  }
+  if(!cur){ state.cells[k] = {cat:mode, text:text, flex:false}; }
+  else { cur.cat = mode; cur.text = text; }
+}
+
+function onCellActivate(ev){
+  var r = +this.dataset.r, c = +this.dataset.c;
+  if(ev.shiftKey && lastCol===c && lastRow!==null){
+    var a = Math.min(lastRow,r), b = Math.max(lastRow,r);
+    for(var i=a;i<=b;i++){ applyTo(i,c,brush); }
+  } else {
+    applyTo(r,c,brush);
+  }
+  lastRow=r; lastCol=c;
+  render();
+  announceCell(r,c);
+}
+
+function onCellKey(ev){
+  var r=+this.dataset.r, c=+this.dataset.c, nr=r, nc=c, handled=true;
+  switch(ev.key){
+    case "ArrowUp":    nr=Math.max(0,r-1); break;
+    case "ArrowDown":  nr=Math.min(HOURS.length-1,r+1); break;
+    case "ArrowLeft":  nc=Math.max(0,c-1); break;
+    case "ArrowRight": nc=Math.min(DAYS.length-1,c+1); break;
+    case "Home":       nc=0; break;
+    case "End":        nc=DAYS.length-1; break;
+    case "PageUp":     nr=0; break;
+    case "PageDown":   nr=HOURS.length-1; break;
+    case "Delete": case "Backspace":
+      applyTo(r,c,"erase"); render(); announceCell(r,c); handled=true;
+      ev.preventDefault(); return;
+    default: handled=false;
+  }
+  if(!handled) return;
+  ev.preventDefault();
+  moveFocus(nr,nc);
+}
+
+function moveFocus(r,c){
+  var prev = cellAt(focusRow,focusCol); if(prev) prev.tabIndex=-1;
+  focusRow=r; focusCol=c;
+  var next = cellAt(r,c);
+  if(next){ next.tabIndex=0; next.focus(); }
+}
+
+function announceCell(r,c){
+  var k=key(r,c), d=state.cells[k];
+  var what = "empty";
+  if(d){
+    var parts=[];
+    if(d.cat){ parts.push(catById(d.cat).name + (d.text? ", "+d.text : "")); }
+    if(d.flex) parts.push("flexible");
+    what = parts.join(", ") || "empty";
+  }
+  setLive(DAYS[c]+" "+HOURS[r].label+": "+what+". "+totalsSentence());
+}
+
+var liveTimer=null;
+function setLive(msg){
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(function(){ $("#live").textContent = msg; }, 180);
+}
+
+/* ---------- totals ---------- */
+function computeTotals(){
+  var byCat={}, groups={"School & work":0,"Human needs":0,"Personal":0}, flex=0, filled=0;
+  CATS.forEach(function(c){ byCat[c.id]=0; });
+  Object.keys(state.cells).forEach(function(k){
+    var d=state.cells[k];
+    if(d.flex) flex++;
+    if(d.cat){ byCat[d.cat]++; filled++; groups[catById(d.cat).group]++; }
+  });
+  return {byCat:byCat, groups:groups, flex:flex, filled:filled, unscheduled:168-filled};
+}
+function pct(n){ return Math.round(n/168*1000)/10; }
+
+function totalsSentence(){
+  var t=computeTotals();
+  return t.filled+" of 168 hours scheduled. School and work "+t.groups["School & work"]+
+    ", human needs "+t.groups["Human needs"]+", personal "+t.groups["Personal"]+
+    ", flexible "+t.flex+", unscheduled "+t.unscheduled+".";
+}
+
+function renderTotals(){
+  var t=computeTotals();
+  var tb=$("#cat-table").tBodies[0]; tb.innerHTML="";
+  CATS.forEach(function(c){
+    var tr=document.createElement("tr");
+    var th=document.createElement("th"); th.scope="row";
+    var sw=document.createElement("span"); sw.className="swatch"; sw.style.background=c.color; sw.setAttribute("aria-hidden","true");
+    th.appendChild(sw); th.appendChild(document.createTextNode(c.name+" ("+c.code+")"));
+    var td1=document.createElement("td"); td1.className="num"; td1.textContent=t.byCat[c.id];
+    var td2=document.createElement("td"); td2.className="num"; td2.textContent=pct(t.byCat[c.id])+"%";
+    var bar=document.createElement("span"); bar.className="bar"; bar.style.background=c.color;
+    bar.style.width=Math.max(2,(t.byCat[c.id]/168*100))+"%"; bar.setAttribute("aria-hidden","true");
+    td2.appendChild(bar);
+    tr.appendChild(th); tr.appendChild(td1); tr.appendChild(td2); tb.appendChild(tr);
+  });
+  var trU=document.createElement("tr");
+  trU.innerHTML='<th scope="row">Unscheduled / not yet accounted for</th>';
+  var u1=document.createElement("td"); u1.className="num"; u1.textContent=t.unscheduled;
+  var u2=document.createElement("td"); u2.className="num"; u2.textContent=pct(t.unscheduled)+"%";
+  trU.appendChild(u1); trU.appendChild(u2); tb.appendChild(trU);
+  var trS=document.createElement("tr"); trS.className="sum";
+  trS.innerHTML='<th scope="row">Total</th><td class="num">168</td><td class="num">100%</td>';
+  tb.appendChild(trS);
+
+  var gb=$("#grp-table").tBodies[0]; gb.innerHTML="";
+  var rows=[
+    ["School &amp; work (F + A + W)", t.groups["School & work"]],
+    ["Human needs (H)", t.groups["Human needs"]],
+    ["Personal time (P + S)", t.groups["Personal"]],
+    ["Marked flexible", t.flex]
+  ];
+  rows.forEach(function(r){
+    var tr=document.createElement("tr");
+    tr.innerHTML='<th scope="row">'+r[0]+'</th><td class="num">'+r[1]+'</td><td class="num">'+pct(r[1])+'%</td>';
+    gb.appendChild(tr);
+  });
+}
+
+function render(){
+  Object.keys(state.cells).length; // noop guard
+  var cells=document.querySelectorAll(".cell");
+  for(var i=0;i<cells.length;i++){
+    var b=cells[i], r=+b.dataset.r, c=+b.dataset.c, d=state.cells[key(r,c)];
+    b.textContent="";
+    if(d && d.cat){
+      b.dataset.cat=d.cat;
+      var code=document.createElement("span"); code.className="code"; code.textContent=catById(d.cat).code;
+      b.appendChild(code);
+      if(d.text){ var t=document.createElement("span"); t.className="txt"; t.textContent=d.text; b.appendChild(t); }
+    } else {
+      delete b.dataset.cat;
+    }
+    if(d && d.flex){
+      b.dataset.flex="1";
+      var f=document.createElement("span"); f.className="flexmark"; f.textContent="✦"; f.setAttribute("aria-hidden","true");
+      b.insertBefore(f, b.firstChild);
+    } else {
+      delete b.dataset.flex;
+    }
+    var desc="empty";
+    if(d){
+      var p=[];
+      if(d.cat) p.push(catById(d.cat).name + (d.text? ": "+d.text : ""));
+      if(d.flex) p.push("flexible");
+      desc=p.join(", ")||"empty";
+    }
+    b.setAttribute("aria-label", DAYS[c]+" "+HOURS[r].label+", "+desc+". Activate to apply the selected category.");
+  }
+  renderTotals();
+  save();
+}
+
+/* ---------- export ---------- */
+function summaryText(){
+  var t=computeTotals(), L=[];
+  L.push("WEEKLY SCHEDULE SUMMARY");
+  L.push("");
+  L.push("HOURS BY CATEGORY (out of 168)");
+  CATS.forEach(function(c){ L.push("  "+c.name+": "+t.byCat[c.id]+" h ("+pct(t.byCat[c.id])+"%)"); });
+  L.push("  Unscheduled: "+t.unscheduled+" h ("+pct(t.unscheduled)+"%)");
+  L.push("");
+  L.push("GROUPED");
+  L.push("  School & work: "+t.groups["School & work"]+" h ("+pct(t.groups["School & work"])+"%)");
+  L.push("  Human needs:   "+t.groups["Human needs"]+" h ("+pct(t.groups["Human needs"])+"%)");
+  L.push("  Personal time: "+t.groups["Personal"]+" h ("+pct(t.groups["Personal"])+"%)");
+  L.push("  Marked flexible: "+t.flex+" h");
+  L.push("");
+  L.push("SCHEDULE BY DAY");
+  DAYS.forEach(function(d,c){
+    L.push("  "+d.toUpperCase());
+    var any=false;
+    HOURS.forEach(function(h,r){
+      var x=state.cells[key(r,c)];
+      if(!x) return;
+      any=true;
+      var bits=[];
+      if(x.cat) bits.push(catById(x.cat).name);
+      if(x.text) bits.push(x.text);
+      if(x.flex) bits.push("[flexible]");
+      L.push("    "+h.label+" — "+bits.join(" — "));
+    });
+    if(!any) L.push("    (nothing scheduled)");
+  });
+  L.push("");
+  L.push("REFLECTION 1 — Is this enough to stay healthy?");
+  L.push("  "+($("#q1").value.trim()||"(not answered)"));
+  L.push("");
+  L.push("REFLECTION 2 — What is truly flexible?");
+  L.push("  "+($("#q2").value.trim()||"(not answered)"));
+  return L.join("\n");
+}
+
+function setSaveStatus(msg,tone){
+  var el=$("#save-status");
+  el.textContent=msg;
+  if(tone) el.setAttribute("data-tone",tone); else el.removeAttribute("data-tone");
+}
+
+function download(name,text,type){
+  var blob=new Blob([text],{type:type||"application/json"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url);},2000);
+}
+
+function copyToClipboard(text){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.setAttribute("readonly","");
+    ta.style.position="fixed"; ta.style.top="-1000px";
+    document.body.appendChild(ta); ta.select();
+    var ok=false;
+    try{ ok=document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+    if(ok) setSaveStatus("Summary copied. Paste it into your Canvas submission.","ok");
+    else { setSaveStatus("This browser blocked copying. Use Download save file, or select the summary from the printed page instead.","warn"); }
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){
+      setSaveStatus("Summary copied. Paste it into your Canvas submission.","ok");
+    }, fallback);
+  } else { fallback(); }
+}
+
+/* ---------- wire up ---------- */
+function init(){
+  buildBrushes();
+  buildGrid();
+  load();
+  $("#q1").value = state.q1 || "";
+  $("#q2").value = state.q2 || "";
+  render();
+  if(!storageOK){
+    setSaveStatus("This page cannot store data in your browser here (common inside an LMS frame). Use Download save file before you close the page.","warn");
+  }
+
+  $("#q1").addEventListener("input", function(){ state.q1=this.value; save(); });
+  $("#q2").addEventListener("input", function(){ state.q2=this.value; save(); });
+
+  $("#btn-print").addEventListener("click", function(){ window.print(); });
+  $("#btn-copy").addEventListener("click", function(){ copyToClipboard(summaryText()); });
+  $("#btn-save").addEventListener("click", function(){
+    download("weekly-schedule.json", JSON.stringify({tool:"weekly-schedule",version:1,data:state},null,2));
+    setSaveStatus("Save file downloaded. Keep it somewhere you will find it again.","ok");
+  });
+  $("#btn-load").addEventListener("click", function(){ $("#file-input").click(); });
+  $("#file-input").addEventListener("change", function(){
+    var f=this.files && this.files[0]; if(!f) return;
+    var fr=new FileReader();
+    fr.onload=function(){
+      try{
+        var o=JSON.parse(fr.result);
+        var d=(o && o.data) ? o.data : o;
+        if(!d || typeof d!=="object" || !d.cells) throw new Error("bad");
+        state={cells:d.cells||{}, q1:d.q1||"", q2:d.q2||""};
+        $("#q1").value=state.q1; $("#q2").value=state.q2;
+        render();
+        setSaveStatus("Save file loaded.","ok");
+        setLive("Save file loaded. "+totalsSentence());
+      }catch(e){
+        setSaveStatus("That file could not be read. Choose the .json file this tool created.","warn");
+      }
+    };
+    fr.readAsText(f);
+    this.value="";
+  });
+  $("#btn-reset").addEventListener("click", function(){
+    if(!window.confirm("Clear the whole schedule and both reflections? This cannot be undone.")) return;
+    state={cells:{},q1:"",q2:""};
+    $("#q1").value=""; $("#q2").value="";
+    render();
+    setSaveStatus("Everything cleared.","ok");
+    setLive("Schedule cleared. "+totalsSentence());
+    moveFocus(0,0);
+  });
+}
+
+if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded", init); }
+else { init(); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semester Workflow Graph — Time Management Workbook</title>
+<style>
+:root{
+  --ink:#16181d;--ink-soft:#3d424d;--line:#8b909b;--line-soft:#c9cdd6;
+  --bg:#fff;--bg-soft:#f4f5f8;--focus:#0b3d91;--accent:#0b3d91;
+  --l1:#2f6f4f;--l2:#8a5a00;--l3:#a03d16;--l4:#8c1c2b;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:1rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .35rem}
+h2{font-size:1.2rem;margin:2rem 0 .5rem;padding-bottom:.3rem;border-bottom:2px solid var(--line-soft)}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+p{margin:.5rem 0}
+.lede{color:var(--ink-soft);max-width:70ch;margin-bottom:1rem}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--accent);padding:.6rem 1rem;z-index:100;border:2px solid var(--accent)}
+.skip:focus{left:.5rem;top:.5rem}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:3px}
+details.help{border:1px solid var(--line-soft);border-radius:8px;padding:.25rem .75rem;background:var(--bg-soft);margin:1rem 0}
+details.help summary{cursor:pointer;font-weight:600;padding:.55rem 0;min-height:24px}
+details.help ul,details.help ol{margin:.25rem 0 .75rem;padding-left:1.3rem}
+details.help li{margin:.3rem 0}
+
+.field{display:flex;flex-direction:column;gap:.25rem;margin:.5rem 0}
+.field label{font-weight:600;font-size:.95rem}
+input[type=text],input[type=date],textarea,select{font:inherit;color:var(--ink);background:#fff;
+  border:2px solid var(--line);border-radius:6px;padding:.45rem .55rem;min-height:44px}
+textarea{min-height:6rem;width:100%;resize:vertical}
+.hint{font-size:.85rem;color:var(--ink-soft)}
+.setup{display:flex;flex-wrap:wrap;gap:1.25rem;align-items:flex-end;
+  border:1px solid var(--line);border-radius:8px;padding:.5rem 1rem 1rem;margin-bottom:1rem}
+.setup legend{font-weight:700;padding:0 .4rem}
+
+.btn{font:inherit;font-weight:600;cursor:pointer;min-height:44px;padding:.5rem 1rem;
+  border:2px solid var(--accent);border-radius:8px;background:#fff;color:var(--accent)}
+.btn:hover{background:#e8eefb}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#092e6d}
+.btn-quiet{border-color:var(--line);color:var(--ink)}
+.btn-quiet:hover{background:var(--bg-soft)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+
+/* ---------- chart ---------- */
+.chart-outer{overflow-x:auto;border:1px solid var(--line-soft);border-radius:8px;background:#fff;padding:.75rem}
+.chart{display:flex;min-width:760px;align-items:flex-start}
+.yaxis{display:flex;flex-direction:column;justify-content:space-between;flex:0 0 auto;
+  height:230px;padding-right:.5rem;border-right:2px solid var(--line);text-align:right;font-size:.78rem;color:var(--ink-soft)}
+.yaxis span{transform:translateY(-50%)}
+.yaxis span:first-child{transform:none}
+.yaxis span:last-child{transform:translateY(-100%)}
+.plot-col{flex:1;min-width:0}
+.plot{display:flex;align-items:flex-end;gap:3px;height:230px;
+  background:repeating-linear-gradient(to top,transparent 0 56px,var(--line-soft) 56px 57px);
+  border-bottom:2px solid var(--line);padding:0 2px}
+.col{flex:1;min-width:34px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.bar{width:100%;border-radius:3px 3px 0 0;border:1px solid rgba(0,0,0,.4);
+  display:flex;align-items:flex-start;justify-content:center;color:#fff;font-size:.7rem;font-weight:800;padding-top:2px;min-height:2px}
+.bar[data-lv="0"]{background:#dfe2e8;border-style:dashed}
+.bar[data-lv="1"]{background:var(--l1)}
+.bar[data-lv="2"]{background:var(--l2)}
+.bar[data-lv="3"]{background:var(--l3)}
+.bar[data-lv="4"]{background:var(--l4)}
+.xaxis{display:flex;gap:3px;padding:.35rem 2px 0}
+.xlab{flex:1;min-width:34px;text-align:center;font-size:.7rem;color:var(--ink-soft);
+  word-break:break-word;line-height:1.15}
+.xlab.on{font-weight:800;color:var(--ink)}
+
+/* ---------- week table ---------- */
+table.wk{border-collapse:collapse;width:100%;margin-top:.5rem}
+table.wk caption{text-align:left;padding:.4rem 0;font-weight:600;color:var(--ink-soft);font-size:.9rem}
+table.wk th,table.wk td{border:1px solid var(--line-soft);padding:.35rem .5rem;text-align:left;vertical-align:middle}
+table.wk thead th{background:var(--bg-soft);font-size:.9rem}
+table.wk th[scope=row]{white-space:nowrap;font-size:.92rem}
+table.wk td.dates{font-size:.85rem;color:var(--ink-soft);white-space:nowrap}
+table.wk select{min-width:14rem}
+table.wk input[type=text]{width:100%;min-width:10rem}
+tr.hot th[scope=row]{border-left:6px solid var(--l4)}
+tr.warm th[scope=row]{border-left:6px solid var(--l3)}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem;margin:.75rem 0}
+.card{border:1px solid var(--line-soft);border-radius:8px;padding:.65rem .8rem;background:var(--bg-soft)}
+.card .n{font-size:1.5rem;font-weight:800;display:block;line-height:1.2}
+.card .k{font-size:.85rem;color:var(--ink-soft)}
+.advice{border:2px solid var(--line-soft);border-radius:8px;padding:.75rem 1rem;background:#fff}
+.advice ul{margin:.4rem 0 0;padding-left:1.2rem}
+.advice li{margin:.35rem 0}
+.status{margin:1rem 0;padding:.65rem .85rem;border-radius:8px;border:2px solid var(--line-soft);
+  background:var(--bg-soft);font-size:.95rem;min-height:24px}
+.status[data-tone=ok]{border-color:#1f6b34;background:#e7f4ea}
+.status[data-tone=warn]{border-color:#8a5a00;background:#fdf3e0}
+.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.legend-key{display:flex;flex-wrap:wrap;gap:.75rem;margin:.6rem 0 0;font-size:.85rem;padding:0;list-style:none}
+.legend-key li{display:flex;align-items:center;gap:.35rem}
+.sw{width:16px;height:16px;border-radius:3px;border:1px solid rgba(0,0,0,.45);display:inline-block}
+footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--line-soft);font-size:.85rem;color:var(--ink-soft)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  @page{size:landscape;margin:12mm}
+  body{padding:0;font-size:11px}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .noprint,details.help,.actions,.status,.setup .btn{display:none!important}
+  .chart-outer{overflow:visible;border:1px solid #999}
+  .chart{min-width:0}
+  table.wk select{border:0;-webkit-appearance:none;appearance:none;min-height:0;padding:0;min-width:0}
+  table.wk input[type=text]{border:0;min-height:0;padding:0}
+  table.wk th,table.wk td{padding:.15rem .35rem}
+  table.wk{page-break-inside:auto}
+  table.wk tr{page-break-inside:avoid}
+  .lede{font-size:10px}
+  ::placeholder{color:transparent!important}
+  textarea{border:1px solid #999;min-height:3rem}
+  h2{page-break-after:avoid}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#weeks">Skip to the week-by-week table</a>
+<div class="wrap">
+
+<header>
+  <h1>Semester Workflow Graph</h1>
+  <p class="lede">Rate how heavy each week of the term will be before it arrives. The point is not the picture — it is spotting the pile-up early enough to move something.</p>
+</header>
+
+<details class="help">
+  <summary>How to use this tool</summary>
+  <ol>
+    <li>Optionally enter the Monday your term starts, so each week is labelled with real dates.</li>
+    <li>For each week, choose an impact level: <strong>0</strong> nothing scheduled, <strong>1</strong> low, <strong>2</strong> medium, <strong>3</strong> high, <strong>4</strong> very high. Half-steps are there if you need them.</li>
+    <li>Account for major deadlines, job responsibilities, due dates, travel, family events — anything that eats a week.</li>
+    <li>Note what is driving each heavy week. "Very high" with no reason attached is a guess; "very high — thesis draft + two shifts + wedding" is a plan.</li>
+    <li>Read the crunch analysis below the chart, then use the notes box for what you intend to do about it.</li>
+  </ol>
+  <p>Everything is keyboard operable. The chart is decorative — the week table below it holds the same information in text, and screen reader users can work entirely from that table.</p>
+</details>
+
+<main>
+<fieldset class="setup noprint">
+  <legend>Setup</legend>
+  <div class="field">
+    <label for="term-name">Term or course</label>
+    <input type="text" id="term-name" placeholder="e.g. Fall 2026 — EDUC 500" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="start-date">First Monday of the term (optional)</label>
+    <input type="date" id="start-date">
+  </div>
+  <button type="button" class="btn btn-quiet" id="btn-clear-dates">Remove dates</button>
+</fieldset>
+
+<p class="print-title visually-hidden" id="print-title"></p>
+
+<section aria-labelledby="chart-h">
+  <h2 id="chart-h">Your term at a glance</h2>
+  <div class="chart-outer">
+    <div class="chart" aria-hidden="true">
+      <div class="yaxis"><span>4</span><span>3</span><span>2</span><span>1</span><span>0</span></div>
+      <div class="plot-col">
+        <div class="plot" id="plot"></div>
+        <div class="xaxis" id="xaxis"></div>
+      </div>
+    </div>
+  </div>
+  <ul class="legend-key" aria-hidden="true">
+    <li><span class="sw" style="background:#dfe2e8"></span> 0 — nothing scheduled</li>
+    <li><span class="sw" style="background:var(--l1)"></span> 1 — low</li>
+    <li><span class="sw" style="background:var(--l2)"></span> 2 — medium</li>
+    <li><span class="sw" style="background:var(--l3)"></span> 3 — high</li>
+    <li><span class="sw" style="background:var(--l4)"></span> 4 — very high</li>
+  </ul>
+  <p class="status" id="live" role="status" aria-live="polite">No weeks rated yet.</p>
+</section>
+
+<section id="weeks" aria-labelledby="weeks-h">
+  <h2 id="weeks-h">Week by week</h2>
+  <table class="wk" id="wk-table">
+    <caption>Set an impact level for each week and note what is driving it.</caption>
+    <thead>
+      <tr>
+        <th scope="col">Week</th>
+        <th scope="col" class="dates-col">Dates</th>
+        <th scope="col">Impact level</th>
+        <th scope="col">What is driving this week</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<section aria-labelledby="an-h">
+  <h2 id="an-h">Crunch analysis</h2>
+  <div class="cards" id="cards"></div>
+  <div class="advice" id="advice"><p>Rate a few weeks and specific suggestions will appear here.</p></div>
+</section>
+
+<section aria-labelledby="notes-h">
+  <h2 id="notes-h">Notes and plan</h2>
+  <div class="field">
+    <label for="notes">Looking at the heavy weeks: what will you start early, what will you decline, and where will the work actually go?</label>
+    <textarea id="notes"></textarea>
+  </div>
+</section>
+
+<section aria-labelledby="save-h" class="noprint">
+  <h2 id="save-h">Keep your work</h2>
+  <p>This tool remembers your work in this browser on this device. Nothing is sent anywhere.</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="btn-print">Print / Save as PDF</button>
+    <button type="button" class="btn" id="btn-copy">Copy summary to clipboard</button>
+    <button type="button" class="btn" id="btn-save">Download save file</button>
+    <button type="button" class="btn" id="btn-load">Open save file</button>
+    <button type="button" class="btn btn-quiet" id="btn-reset">Clear everything</button>
+    <input type="file" id="file-input" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true">
+  </div>
+  <p class="status" id="save-status" role="status" aria-live="polite">Autosave is on.</p>
+</section>
+</main>
+
+<footer><p>Semester Workflow Graph — adapted from the Time Management Workbook. Built to WCAG 2.2 AA. All work stays on your own device.</p></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var WEEKS = ["Week 1","Week 2","Week 3","Week 4","Week 5","Week 6","Week 7","Week 8",
+             "Week 9","Week 10","Week 11","Week 12","Week 13","Week 14","Week 15","Finals","Break"];
+var LEVELS = [
+  {v:0,   t:"0 — nothing scheduled"},
+  {v:0.5, t:"0.5 — barely anything"},
+  {v:1,   t:"1 — low impact"},
+  {v:1.5, t:"1.5 — low to medium"},
+  {v:2,   t:"2 — medium"},
+  {v:2.5, t:"2.5 — medium to high"},
+  {v:3,   t:"3 — high"},
+  {v:3.5, t:"3.5 — high to very high"},
+  {v:4,   t:"4 — very high"}
+];
+var STORE_KEY="tmw.workflow.v1";
+var state={term:"",start:"",vals:WEEKS.map(function(){return null;}),drivers:WEEKS.map(function(){return "";}),notes:""};
+
+function $(s,r){return (r||document).querySelector(s);}
+var storageOK=(function(){try{localStorage.setItem("__t","1");localStorage.removeItem("__t");return true;}catch(e){return false;}})();
+function save(){if(!storageOK)return;try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}catch(e){}}
+function load(){if(!storageOK)return;try{var r=localStorage.getItem(STORE_KEY);if(r){var o=JSON.parse(r);if(o&&o.vals)state=normalize(o);}}catch(e){}}
+function normalize(o){
+  var s={term:o.term||"",start:o.start||"",notes:o.notes||"",
+    vals:WEEKS.map(function(_,i){var v=o.vals&&o.vals[i];return (typeof v==="number")?v:null;}),
+    drivers:WEEKS.map(function(_,i){return (o.drivers&&o.drivers[i])||"";})};
+  return s;
+}
+function lvl(v){ return v===null?null:Math.min(4,Math.max(0,Math.round(v))); }
+
+function weekDates(i){
+  if(!state.start) return "";
+  var p=state.start.split("-");
+  if(p.length!==3) return "";
+  var d=new Date(+p[0], +p[1]-1, +p[2]);
+  if(isNaN(d.getTime())) return "";
+  d.setDate(d.getDate()+i*7);
+  var e=new Date(d.getTime()); e.setDate(e.getDate()+6);
+  var f=function(x){return (x.getMonth()+1)+"/"+x.getDate();};
+  return f(d)+"–"+f(e);
+}
+
+/* ---------- build ---------- */
+function buildTable(){
+  var tb=$("#wk-table").tBodies[0];
+  WEEKS.forEach(function(w,i){
+    var tr=document.createElement("tr"); tr.id="row-"+i;
+    var th=document.createElement("th"); th.scope="row"; th.textContent=w; tr.appendChild(th);
+    var td0=document.createElement("td"); td0.className="dates"; td0.id="dates-"+i; tr.appendChild(td0);
+    var td1=document.createElement("td");
+    var sel=document.createElement("select"); sel.id="sel-"+i;
+    sel.setAttribute("aria-label","Impact level for "+w);
+    var o0=document.createElement("option"); o0.value=""; o0.textContent="— not rated —"; sel.appendChild(o0);
+    LEVELS.forEach(function(L){
+      var o=document.createElement("option"); o.value=String(L.v); o.textContent=L.t; sel.appendChild(o);
+    });
+    sel.addEventListener("change",function(){
+      state.vals[i] = this.value===""?null:parseFloat(this.value);
+      render();
+      setLive(w+" set to "+(state.vals[i]===null?"not rated":labelFor(state.vals[i]))+". "+headline());
+    });
+    td1.appendChild(sel); tr.appendChild(td1);
+    var td2=document.createElement("td");
+    var inp=document.createElement("input"); inp.type="text"; inp.id="drv-"+i; inp.maxLength=90;
+    inp.setAttribute("aria-label","What is driving "+w);
+    inp.placeholder = i===15 ? "e.g. two finals + final paper" : "e.g. midterm + double shift";
+    inp.addEventListener("input",function(){ state.drivers[i]=this.value; renderStats(); save(); });
+    td2.appendChild(inp); tr.appendChild(td2);
+    tb.appendChild(tr);
+  });
+}
+function labelFor(v){
+  for(var i=0;i<LEVELS.length;i++){ if(LEVELS[i].v===v) return LEVELS[i].t; }
+  return String(v);
+}
+
+function renderChart(){
+  var plot=$("#plot"), xa=$("#xaxis");
+  plot.innerHTML=""; xa.innerHTML="";
+  WEEKS.forEach(function(w,i){
+    var v=state.vals[i];
+    var col=document.createElement("div"); col.className="col";
+    var bar=document.createElement("div"); bar.className="bar";
+    var h = v===null?0:(v/4*100);
+    bar.style.height = (v===null? 2 : Math.max(4,h))+"%";
+    bar.setAttribute("data-lv", v===null?"0":String(lvl(v)));
+    if(v!==null && v>=1) bar.textContent=String(v);
+    col.appendChild(bar); plot.appendChild(col);
+    var lab=document.createElement("div"); lab.className="xlab"+((v!==null&&v>=3)?" on":"");
+    var dt=weekDates(i);
+    lab.textContent = w.replace("Week ","W");
+    if(dt){ var br=document.createElement("br"); lab.appendChild(br); var s=document.createElement("span"); s.textContent=dt; s.style.fontSize=".62rem"; lab.appendChild(s); }
+    xa.appendChild(lab);
+  });
+}
+
+function stats(){
+  var rated=[],sum=0,peak=-1,hi=[],runBest=0,runCur=0,runStart=0,runBestStart=0;
+  state.vals.forEach(function(v,i){
+    if(v===null){ runCur=0; return; }
+    rated.push(i); sum+=v;
+    if(peak<0||v>state.vals[peak]) peak=i;
+    if(v>=3){ hi.push(i); if(runCur===0) runStart=i; runCur++; if(runCur>runBest){runBest=runCur;runBestStart=runStart;} }
+    else runCur=0;
+  });
+  return {rated:rated,avg:rated.length?sum/rated.length:0,peak:peak,hi:hi,run:runBest,runStart:runBestStart};
+}
+
+function headline(){
+  var s=stats();
+  if(!s.rated.length) return "No weeks rated yet.";
+  return s.rated.length+" of "+WEEKS.length+" weeks rated. Average impact "+
+    (Math.round(s.avg*10)/10)+". "+s.hi.length+" week"+(s.hi.length===1?"":"s")+" at high or above.";
+}
+
+function renderStats(){
+  var s=stats(), c=$("#cards");
+  c.innerHTML="";
+  function card(n,k){
+    var d=document.createElement("div"); d.className="card";
+    var a=document.createElement("span"); a.className="n"; a.textContent=n;
+    var b=document.createElement("span"); b.className="k"; b.textContent=k;
+    d.appendChild(a); d.appendChild(b); c.appendChild(d);
+  }
+  card(s.rated.length+" / "+WEEKS.length, "weeks rated");
+  card(s.rated.length? (Math.round(s.avg*10)/10) : "—", "average impact");
+  card(s.peak>=0 ? WEEKS[s.peak] : "—", "heaviest week");
+  card(String(s.hi.length), "weeks at high or very high");
+
+  var adv=$("#advice");
+  adv.innerHTML="";
+  var ul=document.createElement("ul");
+  var items=[];
+  if(!s.rated.length){
+    adv.innerHTML="<p>Rate a few weeks and specific suggestions will appear here.</p>";
+    return;
+  }
+  if(s.run>=3){
+    items.push("You have "+s.run+" high-impact weeks back to back starting at "+WEEKS[s.runStart]+
+      ". Three or more heavy weeks in a row is where people burn out. Find one thing in that stretch to finish early or hand off.");
+  } else if(s.run===2){
+    items.push(WEEKS[s.runStart]+" and "+WEEKS[s.runStart+1]+" are both heavy back to back. Front-load whatever you can into the week before.");
+  }
+  // low weeks adjacent to high weeks
+  var moves=[], usedLight={};
+  s.hi.forEach(function(i){
+    for(var d=1;d<=2;d++){
+      var j=i-d;
+      if(j>=0 && !usedLight[j] && state.vals[j]!==null && state.vals[j]<=1.5){
+        usedLight[j]=true;
+        moves.push(WEEKS[j]+" is light and sits "+d+" week"+(d===1?"":"s")+" before "+WEEKS[i]+
+          (state.drivers[i]? " ("+state.drivers[i]+")":"")+" — pull work forward into it.");
+        break;
+      }
+    }
+  });
+  if(moves.length) items = items.concat(moves.slice(0,3));
+  var unlabelled = s.hi.filter(function(i){ return !state.drivers[i].trim(); });
+  if(unlabelled.length){
+    items.push(unlabelled.length+" heavy week"+(unlabelled.length===1?"":"s")+
+      " ("+unlabelled.map(function(i){return WEEKS[i];}).join(", ")+") have no reason written down. Name the deadline or the rating is just a feeling.");
+  }
+  if(s.rated.length<WEEKS.length){
+    items.push((WEEKS.length-s.rated.length)+" week"+((WEEKS.length-s.rated.length)===1?"":"s")+" still unrated. The gaps are usually where the surprises live.");
+  }
+  if(!items.length) items.push("No back-to-back crunch and no unexplained heavy weeks. This is a workable map — revisit it at midterm.");
+  items.forEach(function(t){ var li=document.createElement("li"); li.textContent=t; ul.appendChild(li); });
+  adv.appendChild(ul);
+}
+
+var liveTimer=null;
+function setLive(msg){ clearTimeout(liveTimer); liveTimer=setTimeout(function(){ $("#live").textContent=msg; },180); }
+
+function render(){
+  WEEKS.forEach(function(w,i){
+    var sel=$("#sel-"+i);
+    sel.value = state.vals[i]===null ? "" : String(state.vals[i]);
+    $("#drv-"+i).value = state.drivers[i]||"";
+    var dt=weekDates(i);
+    $("#dates-"+i).textContent = dt || "—";
+    var tr=$("#row-"+i);
+    tr.className = state.vals[i]!==null && state.vals[i]>=3.5 ? "hot" : (state.vals[i]!==null && state.vals[i]>=3 ? "warm":"");
+  });
+  $("#print-title").textContent = state.term ? ("Term: "+state.term) : "";
+  renderChart();
+  renderStats();
+  save();
+}
+
+/* ---------- export ---------- */
+function summaryText(){
+  var s=stats(), L=[];
+  L.push("SEMESTER WORKFLOW GRAPH"+(state.term?" — "+state.term:""));
+  if(state.start) L.push("Term begins: "+state.start);
+  L.push("");
+  L.push("WEEK RATINGS (0 none, 1 low, 2 medium, 3 high, 4 very high)");
+  WEEKS.forEach(function(w,i){
+    var v=state.vals[i], dt=weekDates(i);
+    L.push("  "+w+(dt?" ("+dt+")":"")+": "+(v===null?"not rated":v)+
+      (state.drivers[i]?"  — "+state.drivers[i]:""));
+  });
+  L.push("");
+  L.push("ANALYSIS");
+  L.push("  Weeks rated: "+s.rated.length+" of "+WEEKS.length);
+  L.push("  Average impact: "+(s.rated.length?Math.round(s.avg*10)/10:"n/a"));
+  L.push("  Heaviest week: "+(s.peak>=0?WEEKS[s.peak]:"n/a"));
+  L.push("  Weeks at high or above: "+(s.hi.length?s.hi.map(function(i){return WEEKS[i];}).join(", "):"none"));
+  L.push("  Longest consecutive heavy stretch: "+(s.run>1?s.run+" weeks from "+WEEKS[s.runStart]:"none"));
+  L.push("");
+  L.push("NOTES AND PLAN");
+  L.push("  "+(state.notes.trim()||"(not answered)"));
+  return L.join("\n");
+}
+function setSaveStatus(m,t){var e=$("#save-status");e.textContent=m;if(t)e.setAttribute("data-tone",t);else e.removeAttribute("data-tone");}
+function download(n,t){var b=new Blob([t],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");
+  a.href=u;a.download=n;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u);},2000);}
+function copyToClipboard(text){
+  function fb(){var ta=document.createElement("textarea");ta.value=text;ta.setAttribute("readonly","");
+    ta.style.position="fixed";ta.style.top="-1000px";document.body.appendChild(ta);ta.select();
+    var ok=false;try{ok=document.execCommand("copy");}catch(e){}document.body.removeChild(ta);
+    if(ok)setSaveStatus("Summary copied. Paste it into your Canvas submission.","ok");
+    else setSaveStatus("This browser blocked copying. Use Download save file instead.","warn");}
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(function(){
+    setSaveStatus("Summary copied. Paste it into your Canvas submission.","ok");},fb);}else fb();
+}
+
+function init(){
+  buildTable();
+  load();
+  $("#term-name").value=state.term||"";
+  $("#start-date").value=state.start||"";
+  $("#notes").value=state.notes||"";
+  render();
+  if(!storageOK) setSaveStatus("This page cannot store data in your browser here (common inside an LMS frame). Use Download save file before you close the page.","warn");
+
+  $("#term-name").addEventListener("input",function(){state.term=this.value;save();$("#print-title").textContent=this.value?("Term: "+this.value):"";});
+  $("#start-date").addEventListener("change",function(){state.start=this.value;render();setLive(this.value?"Week dates updated.":"Week dates removed.");});
+  $("#btn-clear-dates").addEventListener("click",function(){state.start="";$("#start-date").value="";render();setLive("Week dates removed.");});
+  $("#notes").addEventListener("input",function(){state.notes=this.value;save();});
+
+  $("#btn-print").addEventListener("click",function(){window.print();});
+  $("#btn-copy").addEventListener("click",function(){copyToClipboard(summaryText());});
+  $("#btn-save").addEventListener("click",function(){
+    download("workflow-graph.json",JSON.stringify({tool:"workflow-graph",version:1,data:state},null,2));
+    setSaveStatus("Save file downloaded. Keep it somewhere you will find it again.","ok");});
+  $("#btn-load").addEventListener("click",function(){$("#file-input").click();});
+  $("#file-input").addEventListener("change",function(){
+    var f=this.files&&this.files[0]; if(!f)return;
+    var fr=new FileReader();
+    fr.onload=function(){
+      try{
+        var o=JSON.parse(fr.result); var d=(o&&o.data)?o.data:o;
+        if(!d||!d.vals) throw new Error("bad");
+        state=normalize(d);
+        $("#term-name").value=state.term; $("#start-date").value=state.start; $("#notes").value=state.notes;
+        render(); setSaveStatus("Save file loaded.","ok"); setLive("Save file loaded. "+headline());
+      }catch(e){ setSaveStatus("That file could not be read. Choose the .json file this tool created.","warn"); }
+    };
+    fr.readAsText(f); this.value="";
+  });
+  $("#btn-reset").addEventListener("click",function(){
+    if(!window.confirm("Clear all week ratings, drivers and notes? This cannot be undone.")) return;
+    state={term:"",start:"",vals:WEEKS.map(function(){return null;}),drivers:WEEKS.map(function(){return "";}),notes:""};
+    $("#term-name").value="";$("#start-date").value="";$("#notes").value="";
+    render(); setSaveStatus("Everything cleared.","ok"); setLive("All weeks cleared.");
+  });
+}
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init); else init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus Session Log — Time Management Module</title>
+<style>
+:root{
+  --ink:#16181d;--ink-soft:#3d424d;--line:#8b909b;--line-soft:#c9cdd6;
+  --bg:#fff;--bg-soft:#f4f5f8;--focus:#0b3d91;--accent:#0b3d91;
+  --good:#1f5e46;--warnc:#8a5200;--bad:#8c1c2b;--info:#1b4f8c;
+  --good-bg:#e7f4ea;--warn-bg:#fdf3e0;--bad-bg:#fbe9eb;--info-bg:#e8eefb;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:1rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .35rem}
+h2{font-size:1.2rem;margin:2rem 0 .5rem;padding-bottom:.3rem;border-bottom:2px solid var(--line-soft)}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+p{margin:.5rem 0}
+a{color:var(--accent)}
+code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+  background:var(--bg-soft);padding:.05em .35em;border-radius:3px;border:1px solid var(--line-soft)}
+.lede{color:var(--ink-soft);max-width:70ch;margin-bottom:1rem}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--accent);padding:.6rem 1rem;z-index:100;border:2px solid var(--accent)}
+.skip:focus{left:.5rem;top:.5rem}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:3px}
+
+details.help,details.panel{border:1px solid var(--line-soft);border-radius:8px;padding:.25rem .75rem;background:var(--bg-soft);margin:1rem 0}
+details.help summary,details.panel summary{cursor:pointer;font-weight:600;padding:.55rem 0;min-height:24px}
+details.help ul,details.help ol,details.panel ul,details.panel ol{margin:.25rem 0 .75rem;padding-left:1.3rem}
+details.help li,details.panel li{margin:.35rem 0}
+details.panel{background:var(--info-bg);border-color:var(--info)}
+details.panel table{width:100%;border-collapse:collapse;margin:.5rem 0 .75rem;font-size:.9rem;background:#fff}
+details.panel th,details.panel td{border:1px solid var(--line-soft);padding:.35rem .5rem;text-align:left}
+details.panel thead th{background:var(--bg-soft)}
+
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 1rem;padding:.5rem 1rem 1rem}
+legend{font-weight:700;padding:0 .4rem}
+.field{display:flex;flex-direction:column;gap:.25rem;margin:.5rem 0}
+.field label,label.lbl{font-weight:600;font-size:.95rem}
+.row{display:flex;flex-wrap:wrap;gap:.9rem;align-items:flex-end}
+input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{
+  font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);
+  border-radius:6px;padding:.45rem .55rem;min-height:44px;max-width:100%}
+input[type=number]{width:7rem}
+textarea{min-height:5rem;width:100%;resize:vertical}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;flex:0 0 24px;margin:0;cursor:pointer}
+.hint{font-size:.85rem;color:var(--ink-soft)}
+.check{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;font-weight:600;font-size:.92rem;cursor:pointer}
+
+.btn{font:inherit;font-weight:600;cursor:pointer;min-height:44px;padding:.5rem 1rem;
+  border:2px solid var(--accent);border-radius:8px;background:#fff;color:var(--accent)}
+.btn:hover{background:var(--info-bg)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#092e6d}
+.btn-quiet{border-color:var(--line);color:var(--ink)}
+.btn-quiet:hover{background:var(--bg-soft)}
+.btn-sm{min-height:32px;min-width:32px;padding:.2rem .55rem;font-size:.85rem}
+.btn-danger{border-color:var(--bad);color:var(--bad)}
+.btn-danger:hover{background:var(--bad-bg)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+
+table.data{border-collapse:collapse;width:100%;font-size:.95rem;background:#fff}
+table.data caption{text-align:left;padding:.4rem 0;font-weight:600;color:var(--ink-soft);font-size:.9rem}
+table.data th,table.data td{border:1px solid var(--line-soft);padding:.4rem .55rem;text-align:left;vertical-align:middle}
+table.data thead th{background:var(--bg-soft)}
+table.data td.num,table.data th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.data tr.sum td,table.data tr.sum th{font-weight:700;background:var(--bg-soft)}
+.tscroll{overflow-x:auto;border:1px solid var(--line-soft);border-radius:8px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem;margin:.75rem 0}
+.card{border:1px solid var(--line-soft);border-radius:8px;padding:.6rem .8rem;background:var(--bg-soft)}
+.card .n{font-size:1.5rem;font-weight:800;display:block;line-height:1.2}
+.card .k{font-size:.85rem;color:var(--ink-soft)}
+.card[data-tone=good]{border-color:var(--good);background:var(--good-bg)}
+.card[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.card[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+
+.advice{border:2px solid var(--line-soft);border-radius:8px;padding:.75rem 1rem;background:#fff}
+.advice ul{margin:.4rem 0 0;padding-left:1.2rem}
+.advice li{margin:.4rem 0}
+.advice li.warn::marker{content:"! "}
+.tag{display:inline-block;font-size:.75rem;font-weight:800;padding:.1rem .45rem;border-radius:4px;
+  border:1px solid rgba(0,0,0,.35);color:#fff;white-space:nowrap;vertical-align:1px}
+.tag-good{background:var(--good)} .tag-warn{background:var(--warnc)}
+.tag-bad{background:var(--bad)} .tag-info{background:var(--info)} .tag-grey{background:#4a4f5a}
+
+.status{margin:1rem 0;padding:.65rem .85rem;border-radius:8px;border:2px solid var(--line-soft);
+  background:var(--bg-soft);font-size:.95rem;min-height:24px}
+.status[data-tone=ok]{border-color:var(--good);background:var(--good-bg)}
+.status[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.status[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.bar-track{background:var(--bg-soft);border:1px solid var(--line-soft);border-radius:5px;height:14px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent)}
+.minibar{display:block;height:9px;border-radius:5px;background:var(--accent);min-width:2px;margin-top:3px}
+
+footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--line-soft);font-size:.85rem;color:var(--ink-soft)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  @page{margin:14mm}
+  body{padding:0;font-size:11px}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .noprint,details.help,details.panel,.actions,.status,.btn,.skip{display:none!important}
+  .lede{font-size:10px}
+  h2{page-break-after:avoid;margin:.8rem 0 .3rem}
+  .tscroll{overflow:visible;border:0}
+  table.data{page-break-inside:auto}
+  table.data tr{page-break-inside:avoid}
+  table.data th,table.data td{padding:.15rem .35rem}
+  input[type=text],input[type=number],input[type=date],select{border:0;padding:0;min-height:0;
+    -webkit-appearance:none;appearance:none}
+  textarea{border:1px solid #999;min-height:3rem}
+  .card{page-break-inside:avoid}
+  ::placeholder{color:transparent!important}
+}
+
+[hidden]{display:none!important}
+.clockline{display:flex;flex-wrap:wrap;gap:.6rem;align-items:baseline;margin:.4rem 0 .2rem}
+.clock{font-size:2.6rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;
+  letter-spacing:.02em;color:var(--ink)}
+.clock.over{color:var(--warnc)}
+.clockmeta{font-size:.9rem;color:var(--ink-soft)}
+.srcgrp{margin:.6rem 0;padding:.35rem .8rem .7rem;border-color:var(--line-soft)}
+.srcgrp legend{font-size:.9rem;font-weight:700}
+.srcgrp .check{display:flex;gap:.5rem;align-items:center;min-height:36px;font-weight:500}
+.srcwrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.9rem}
+.logbar{margin:.8rem 0 .2rem}
+.why{border:2px solid var(--line-soft);border-radius:8px;padding:.6rem 1rem;background:var(--bg-soft)}
+.why p{max-width:68ch}
+@media print{
+  .col-act{display:none!important}
+  .clock{font-size:1.4rem}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main-work">Skip to the focus log</a>
+<div class="wrap">
+
+<header>
+  <h1>Focus Session Log</h1>
+  <p class="lede">Time a block of real work, and write down every time something pulls you out of it. After three or four sessions you stop guessing about where your attention goes and start looking at a number. Most students are surprised by which column is bigger.</p>
+</header>
+
+<details class="help">
+  <summary>How to use this tool</summary>
+  <ol>
+    <li>Name the thing you are about to work on, set a target length, and press <strong>Start</strong>.</li>
+    <li>Every time your attention leaves the work — for any reason, including your own — press <strong>Log an interruption</strong>, pick the source, and put a rough number on the minutes it cost you. Log it as it happens, not from memory afterwards.</li>
+    <li><strong>Pause</strong> stops the clock if you genuinely stop working. <strong>End session</strong> files it into the history table.</li>
+    <li>The clock keeps counting past your target. Reaching the target is information, not a bell.</li>
+    <li>Read the numbers after three or four sessions, not after one.</li>
+  </ol>
+  <p><strong>Honest logging beats tidy logging.</strong> A session with nine interruptions recorded is more useful than a session with two recorded and seven forgotten. Nobody else sees this.</p>
+  <p>The ticking clock is deliberately not announced by screen readers — it would talk over everything else. Start, pause, end and target-reached are announced, and the current elapsed time is readable at any moment from the "Elapsed time" text that follows the timer.</p>
+</details>
+
+<details class="panel">
+  <summary>How this maps to Jira and similar trackers</summary>
+  <table>
+    <caption class="visually-hidden">Mapping between this tool and workplace vocabulary about focus time</caption>
+    <thead><tr><th scope="col">Here</th><th scope="col">At work</th><th scope="col">What you would actually hear</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Focus session</th><td>Focus time / deep work block</td><td>"I've blocked two hours tomorrow morning for the migration."</td></tr>
+      <tr><th scope="row">Target length</th><td>Timebox</td><td>"Timebox it to an hour and come back with whatever you have."</td></tr>
+      <tr><th scope="row">External interruption</th><td>Interrupt work / interrupt load</td><td>"Who's on interrupts this sprint?"</td></tr>
+      <tr><th scope="row">Not being interruptible</th><td>Do not disturb, status, async norms</td><td>"Heads-down till 2 — put it in the ticket and I'll pick it up."</td></tr>
+      <tr><th scope="row">A fragmented day</th><td>Calendar fragmentation, maker vs. manager schedule</td><td>"My calendar is swiss cheese, I got nothing built today."</td></tr>
+    </tbody>
+  </table>
+  <p>Teams that take this seriously protect focus deliberately: no-meeting days, a rotating "interrupt duty" engineer who absorbs questions so everyone else is left alone, a norm that a message is not an interrupt because nobody is expected to answer it within the hour. That last one is what "async" actually means in practice — it is a promise about response time, not a tool choice.</p>
+  <p>Why meeting-heavy days hurt engineering output more than they hurt other work: an hour with three thirty-minute gaps in it is not an hour of building. Each gap costs the reload described further down the page, so four scattered meetings can flatten a day that had six nominally free hours in it. Managers whose work is mostly conversations often do not feel this, which is why you may have to say it out loud.</p>
+  <p>Be honest about the disagreement. Some teams measure focus time with calendar analytics or a cycle-time report in Jira; most measure nothing and run on norms. Plenty of experienced engineers think tracking interruptions is surveillance-adjacent and refuse. On a support-heavy or on-call team, being unreachable for two hours is a real cost to someone else, and "do not disturb" is a negotiation rather than a right. The tool here is for you, about you, and stays on your machine — that is the version of this that is uncontroversial.</p>
+</details>
+
+<main id="main-work">
+
+<fieldset>
+  <legend>This session</legend>
+  <div class="row">
+    <div class="field" style="flex:1 1 24rem">
+      <label for="task">What are you working on?</label>
+      <input type="text" id="task" maxlength="120" placeholder="e.g. Debug the segfault in the linked-list assignment">
+    </div>
+    <div class="field">
+      <label for="target">Target length (minutes)</label>
+      <input type="number" id="target" min="1" max="240" step="1" value="25">
+    </div>
+  </div>
+  <p class="hint">Name the actual work, not the course. "CS 240" tells you nothing later; "trace the segfault to the free() call" tells you what kind of concentration it needed.</p>
+</fieldset>
+
+<section aria-labelledby="timer-h">
+  <h2 id="timer-h">Timer</h2>
+  <p class="clockline">
+    <span class="clock" id="clock" aria-hidden="true">00:00</span>
+    <span class="tag tag-warn" id="clock-tag" hidden>target reached</span>
+    <span class="clockmeta" id="clock-meta">Not started.</span>
+  </p>
+  <p class="visually-hidden" id="clock-sr">Elapsed time: not started.</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="btn-start">Start</button>
+    <button type="button" class="btn" id="btn-pause" disabled>Pause</button>
+    <button type="button" class="btn" id="btn-end" disabled>End session</button>
+    <button type="button" class="btn btn-quiet" id="btn-example">Load an example</button>
+  </div>
+  <p class="status" id="live" role="status" aria-live="polite">No session running. Name the work, set a target, then press Start.</p>
+</section>
+
+<section aria-labelledby="int-h">
+  <h2 id="int-h">Interruptions in this session</h2>
+  <fieldset>
+    <legend>Log an interruption</legend>
+    <div class="srcwrap">
+      <fieldset class="srcgrp">
+        <legend>Started by me</legend>
+        <label class="check" for="src-phone"><input type="radio" name="src" id="src-phone" value="phone" checked> Picked up my phone</label>
+        <label class="check" for="src-tabs"><input type="radio" name="src" id="src-tabs" value="tabs"> Switched tabs</label>
+        <label class="check" for="src-wander"><input type="radio" name="src" id="src-wander" value="wander"> Mind wandered</label>
+        <label class="check" for="src-gotup"><input type="radio" name="src" id="src-gotup" value="gotup"> Got up for something</label>
+      </fieldset>
+      <fieldset class="srcgrp">
+        <legend>Started by something else</legend>
+        <label class="check" for="src-spoke"><input type="radio" name="src" id="src-spoke" value="spoke"> Someone spoke to me</label>
+        <label class="check" for="src-msg"><input type="radio" name="src" id="src-msg" value="msg"> Message or notification</label>
+        <label class="check" for="src-noise"><input type="radio" name="src" id="src-noise" value="noise"> Noise</label>
+        <label class="check" for="src-meeting"><input type="radio" name="src" id="src-meeting" value="meeting"> Meeting or call</label>
+      </fieldset>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:1 1 22rem">
+        <label for="int-note">Note (optional)</label>
+        <input type="text" id="int-note" maxlength="90" placeholder="e.g. group chat about the lab report">
+      </div>
+      <div class="field">
+        <label for="int-cost">Minutes lost</label>
+        <input type="number" id="int-cost" min="0" max="120" step="1" value="1">
+      </div>
+    </div>
+    <div class="actions logbar">
+      <button type="button" class="btn btn-primary" id="btn-interrupt" disabled>Log an interruption</button>
+    </div>
+    <p class="hint" id="int-hint">The button turns on once a session is running.</p>
+  </fieldset>
+  <div class="tscroll" id="cur-wrap" hidden>
+    <table class="data" id="cur-table">
+      <caption>Interruptions logged in the session that is running now</caption>
+      <thead><tr>
+        <th scope="col">At</th><th scope="col">Source</th><th scope="col">Type</th>
+        <th scope="col">Note</th><th scope="col" class="num">Minutes lost</th>
+        <th scope="col" class="col-act">Remove</th>
+      </tr></thead>
+      <tbody id="cur-body"></tbody>
+    </table>
+  </div>
+  <p class="hint" id="cur-empty">Nothing logged in this session yet.</p>
+</section>
+
+<section aria-labelledby="hist-h">
+  <h2 id="hist-h">Session history</h2>
+  <div class="tscroll">
+    <table class="data" id="hist-table">
+      <caption>Completed focus sessions, oldest first</caption>
+      <thead><tr>
+        <th scope="col">Date</th>
+        <th scope="col">Task</th>
+        <th scope="col" class="num">Planned</th>
+        <th scope="col" class="num">Focused</th>
+        <th scope="col" class="num">Interruptions</th>
+        <th scope="col" class="num">Self</th>
+        <th scope="col" class="num">External</th>
+        <th scope="col" class="num">Longest run</th>
+        <th scope="col" class="col-act">Delete</th>
+      </tr></thead>
+      <tbody id="hist-body"></tbody>
+    </table>
+  </div>
+  <p class="hint">"Focused" is the elapsed time minus the minutes you said each interruption cost you. "Longest run" is the biggest gap between one interruption and the next.</p>
+</section>
+
+<section aria-labelledby="stats-h">
+  <h2 id="stats-h">What the log says</h2>
+  <div class="cards" id="cards"></div>
+  <div class="advice" id="advice"><p>Finish a session or two and observations will appear here.</p></div>
+</section>
+
+<section aria-labelledby="why-h">
+  <h2 id="why-h">Why an interruption costs more than it lasts</h2>
+  <div class="why">
+    <p>An interruption is not as long as the interruption. When you stop mid-debug you lose the state you were holding: which branch you were on, which two values disagreed, the hypothesis you were three steps into testing. None of that is written down, because holding it in your head is what was making you fast. Coming back means rebuilding it from the artefacts — rereading the trace, re-deriving the step, remembering which lemma you had already used. That rebuild is the real cost, and it is much the same whether you were gone for thirty seconds or ten minutes. Budget the reload, not the interruption.</p>
+  </div>
+</section>
+
+<section aria-labelledby="reflect-h">
+  <h2 id="reflect-h">One more question</h2>
+  <div class="field">
+    <label for="reflect">Of the sources above, which single one would you actually be willing to change? Describe the change to your environment — where you sit, what is switched off, what is out of arm's reach — rather than the change to your intentions.</label>
+    <textarea id="reflect"></textarea>
+  </div>
+</section>
+
+<section aria-labelledby="save-h" class="noprint">
+  <h2 id="save-h">Keep your work</h2>
+  <p>This tool remembers your work in this browser on this device. Nothing is sent anywhere.</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="btn-print">Print / Save as PDF</button>
+    <button type="button" class="btn" id="btn-copy">Copy summary to clipboard</button>
+    <button type="button" class="btn" id="btn-save">Download save file</button>
+    <button type="button" class="btn" id="btn-load">Open save file</button>
+    <button type="button" class="btn btn-quiet" id="btn-reset">Clear everything</button>
+    <input type="file" id="file-input" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true">
+  </div>
+  <p class="status" id="save-status" role="status" aria-live="polite">Autosave is on.</p>
+</section>
+
+</main>
+<footer><p>Focus Session Log — Time Management module. Built to WCAG 2.2 AA. All work stays on your own device.</p></footer>
+</div>
+
+<script>
+/* Shared kit for the Time Management interactive tools.
+   Exposes window.TMW. Every tool supplies its own state shape and summary text. */
+var TMW = (function(){
+"use strict";
+
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+
+var storageOK = (function(){
+  try{ window.localStorage.setItem("__tmw","1"); window.localStorage.removeItem("__tmw"); return true; }
+  catch(e){ return false; }
+})();
+
+function el(tag,cls,text){
+  var n=document.createElement(tag);
+  if(cls) n.className=cls;
+  if(text!==undefined && text!==null) n.textContent=String(text);
+  return n;
+}
+function clear(node){ while(node && node.firstChild) node.removeChild(node.firstChild); }
+
+/* ---- announcements ---- */
+var liveTimer=null;
+function live(msg){
+  var node=$("#live"); if(!node) return;
+  clearTimeout(liveTimer);
+  liveTimer=setTimeout(function(){ node.textContent=msg; },180);
+}
+function status(msg,tone){
+  var node=$("#save-status"); if(!node) return;
+  node.textContent=msg;
+  if(tone) node.setAttribute("data-tone",tone); else node.removeAttribute("data-tone");
+}
+
+/* ---- files ---- */
+function download(name,text,type){
+  var blob=new Blob([text],{type:type||"application/json"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); },2000);
+}
+function copy(text){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.setAttribute("readonly","");
+    ta.style.position="fixed"; ta.style.top="-1000px";
+    document.body.appendChild(ta); ta.select();
+    var ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+    status(ok ? "Summary copied. Paste it into your Canvas submission."
+              : "This browser blocked copying. Use Download save file instead.", ok?"ok":"warn");
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){
+      status("Summary copied. Paste it into your Canvas submission.","ok");
+    }, fallback);
+  } else { fallback(); }
+}
+
+/* ---- numbers ---- */
+function num(v,d){ var n=parseFloat(v); return isNaN(n) ? (d===undefined?0:d) : n; }
+function round(n,p){ var f=Math.pow(10,p===undefined?1:p); return Math.round(n*f)/f; }
+function plural(n,one,many){ return n+" "+(n===1?one:(many||one+"s")); }
+function vb(n,sing,plur){ return n===1?sing:plur; }
+function pad(n){ return (n<10?"0":"")+n; }
+function hm(mins){
+  mins=Math.round(mins);
+  var h=Math.floor(mins/60), m=mins%60;
+  return h ? h+"h "+pad(m)+"m" : m+"m";
+}
+function today(){
+  var d=new Date();
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function parseDate(s){
+  if(!s) return null;
+  var p=String(s).split("-");
+  if(p.length!==3) return null;
+  var d=new Date(+p[0], +p[1]-1, +p[2]);
+  return isNaN(d.getTime()) ? null : d;
+}
+function fmtDate(d){
+  if(!d) return "";
+  var days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  return days[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate();
+}
+function addDays(d,n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+
+/* ---- vague language detection, shared by several tools ---- */
+/* Words that are vague wherever they appear — used for goal statements. */
+var VAGUE_ANY=["better","more","improve","improved","some","stuff","things","various",
+  "asap","soon","a lot","effectively","efficiently","successfully","properly","regularly","consistently"];
+/* Openers that make a TASK name vague. Only checked at the start of a title, because
+   word sense matters: "review the draft" is vague, "the review panel" is not. */
+var VAGUE_LEAD=["work on","working on","look into","looking into","deal with","figure out",
+  "get started on","start on","think about","touch base on","dig into","flesh out","follow up on",
+  "understand","learn about","learn","familiarize","explore","research","review","study",
+  "continue","finish up","do","handle","address","prepare","organize","plan","discuss","consider"];
+
+function vagueWords(text){
+  var t=" "+String(text||"").toLowerCase().replace(/[^\w\s]/g," ")+" ";
+  var hits=[];
+  VAGUE_ANY.forEach(function(w){ if(t.indexOf(" "+w+" ")>-1) hits.push(w); });
+  return hits;
+}
+function vagueLead(text){
+  var t=String(text||"").toLowerCase().replace(/^\s+/,"");
+  var best=null;
+  VAGUE_LEAD.forEach(function(w){
+    if(t.indexOf(w)===0){
+      var after=t.charAt(w.length);
+      if(after==="" || after===" "){ if(!best || w.length>best.length) best=w; }
+    }
+  });
+  return best;
+}
+function hasNumber(text){ return /\d/.test(String(text||"")); }
+
+/* ---- export wiring ----
+   opts: {key, filename, tool, getState, setState, resetState, summary, afterLoad}
+*/
+function wire(opts){
+  var K=opts.key;
+
+  function save(){
+    if(!storageOK) return;
+    try{ localStorage.setItem(K, JSON.stringify(opts.getState())); }catch(e){}
+  }
+  function restore(){
+    if(!storageOK) return false;
+    try{
+      var raw=localStorage.getItem(K);
+      if(!raw) return false;
+      var o=JSON.parse(raw);
+      if(!o) return false;
+      opts.setState(o);
+      return true;
+    }catch(e){ return false; }
+  }
+
+  var printBtn=$("#btn-print"), copyBtn=$("#btn-copy"), saveBtn=$("#btn-save"),
+      loadBtn=$("#btn-load"), fileIn=$("#file-input"), resetBtn=$("#btn-reset");
+
+  if(printBtn) printBtn.addEventListener("click", function(){ window.print(); });
+  if(copyBtn)  copyBtn.addEventListener("click", function(){ copy(opts.summary()); });
+  if(saveBtn)  saveBtn.addEventListener("click", function(){
+    download(opts.filename, JSON.stringify({tool:opts.tool,version:1,data:opts.getState()},null,2));
+    status("Save file downloaded. Keep it somewhere you will find it again.","ok");
+  });
+  if(loadBtn && fileIn){
+    loadBtn.addEventListener("click", function(){ fileIn.click(); });
+    fileIn.addEventListener("change", function(){
+      var f=this.files && this.files[0];
+      this.value="";
+      if(!f) return;
+      var fr=new FileReader();
+      fr.onload=function(){
+        try{
+          var o=JSON.parse(fr.result);
+          var d=(o && o.data) ? o.data : o;
+          if(!d || typeof d!=="object") throw new Error("bad");
+          opts.setState(d);
+          save();
+          status("Save file loaded.","ok");
+          if(opts.afterLoad) opts.afterLoad();
+        }catch(e){
+          status("That file could not be read. Choose the .json file this tool created.","warn");
+        }
+      };
+      fr.readAsText(f);
+    });
+  }
+  if(resetBtn) resetBtn.addEventListener("click", function(){
+    if(!window.confirm(opts.resetPrompt || "Clear everything in this tool? This cannot be undone.")) return;
+    opts.resetState();
+    save();
+    status("Everything cleared.","ok");
+  });
+
+  if(!storageOK){
+    status("This page cannot store data in your browser here (common inside an LMS frame). Use Download save file before you close the page.","warn");
+  }
+
+  return { save:save, restore:restore };
+}
+
+return {
+  $:$, $$:$$, el:el, clear:clear,
+  storageOK:storageOK,
+  live:live, status:status,
+  download:download, copy:copy, wire:wire,
+  num:num, round:round, plural:plural, vb:vb, hm:hm, pad:pad,
+  today:today, parseDate:parseDate, fmtDate:fmtDate, addDays:addDays, daysBetween:daysBetween,
+  vagueWords:vagueWords, vagueLead:vagueLead, hasNumber:hasNumber
+};
+})();
+
+(function(){
+"use strict";
+var $=TMW.$, el=TMW.el, num=TMW.num, round=TMW.round;
+
+var SOURCES=[
+  {id:"phone",   group:"self", label:"Picked up my phone",
+   fix:"put the phone in a drawer or another room before the clock starts — face-down on the desk is not far enough away"},
+  {id:"tabs",    group:"self", label:"Switched tabs",
+   fix:"close every window that is not the work, or open a second browser profile that has only the docs you need in it"},
+  {id:"wander",  group:"self", label:"Mind wandered",
+   fix:"keep a scrap of paper next to the keyboard and write the stray thought down instead of chasing it"},
+  {id:"gotup",   group:"self", label:"Got up for something",
+   fix:"fill the water bottle, get the snack and use the bathroom before you start, so the trip is not available as an escape"},
+  {id:"spoke",   group:"ext",  label:"Someone spoke to me",
+   fix:"work somewhere with a door, or agree one visible signal with housemates that means do not talk to me until this ends"},
+  {id:"msg",     group:"ext",  label:"Message or notification",
+   fix:"turn notifications off at the operating-system level rather than app by app, and quit the chat client instead of muting it"},
+  {id:"noise",   group:"ext",  label:"Noise",
+   fix:"book a study room for the session, or use something without words in it — repeated tracks or plain noise — instead of music you will listen to"},
+  {id:"meeting", group:"ext",  label:"Meeting or call",
+   fix:"push meetings into one part of the day so the other part stays in one piece, and say out loud that this is why"}
+];
+var SRC={};
+SOURCES.forEach(function(s){ SRC[s.id]=s; });
+
+var state=fresh();
+var timer=null, store=null, nextId=1;
+
+function fresh(){ return {task:"", target:25, active:null, sessions:[], reflect:""}; }
+
+/* ---- time formatting ---- */
+function pad2(n){ return (n<10?"0":"")+n; }
+function clockText(sec){
+  sec=Math.max(0,Math.floor(sec));
+  var h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60;
+  return h ? h+":"+pad2(m)+":"+pad2(s) : pad2(m)+":"+pad2(s);
+}
+function spoken(sec){
+  sec=Math.max(0,Math.floor(sec));
+  var m=Math.floor(sec/60), s=sec%60;
+  return TMW.plural(m,"minute")+" "+TMW.plural(s,"second");
+}
+function dur(sec){
+  sec=Math.max(0,Math.round(sec));
+  return Math.floor(sec/60)+"m "+pad2(sec%60)+"s";
+}
+
+/* ---- active session ---- */
+function elapsed(){
+  var a=state.active;
+  if(!a) return 0;
+  var e=num(a.baseSec,0);
+  if(a.running && a.startTs) e+=(Date.now()-a.startTs)/1000;
+  return e;
+}
+function fold(){
+  var a=state.active;
+  if(a && a.running && a.startTs){ a.baseSec=num(a.baseSec,0)+(Date.now()-a.startTs)/1000; a.startTs=Date.now(); }
+}
+function stopTimer(){ if(timer){ clearInterval(timer); timer=null; } }
+function startTimer(){ stopTimer(); timer=setInterval(tick,1000); }
+
+function tick(){
+  paintClock();
+  var a=state.active;
+  if(!a || a.announced) return;
+  if(elapsed()>=num(a.target,25)*60){
+    a.announced=true;
+    paintClock();
+    TMW.live("Target length reached: "+TMW.plural(num(a.target,25),"minute")+". The clock keeps running until you end the session.");
+    save();
+  }
+}
+function paintClock(){
+  var a=state.active, e=elapsed();
+  var c=$("#clock");
+  c.textContent=clockText(e);
+  var over=!!(a && e>=num(a.target,25)*60);
+  if(over) c.className="clock over"; else c.className="clock";
+  $("#clock-tag").hidden=!over;
+  var meta=$("#clock-meta");
+  if(!a) meta.textContent="Not started.";
+  else meta.textContent=(a.running?"Running":"Paused")+" — target "+num(a.target,25)+" min — "+
+    TMW.plural(a.interruptions.length,"interruption")+" logged";
+}
+/* The visually-hidden mirror is written only on start, pause, end and load —
+   never on the tick — so assistive technology is not read a new number every second. */
+function mirror(prefix){
+  var a=state.active;
+  if(!a){ $("#clock-sr").textContent="Elapsed time: not started."; return; }
+  $("#clock-sr").textContent="Elapsed time "+(prefix||"")+": "+spoken(elapsed())+".";
+}
+
+/* ---- stats ---- */
+function longestGap(s){
+  var end=num(s.elapsedSec,0), pts=[0];
+  (s.interruptions||[]).forEach(function(x){
+    var t=num(x.sec,0);
+    if(t>=0 && t<=end) pts.push(t);
+  });
+  pts.push(end);
+  pts.sort(function(a,b){ return a-b; });
+  var m=0;
+  for(var i=1;i<pts.length;i++){ if(pts[i]-pts[i-1]>m) m=pts[i]-pts[i-1]; }
+  return m;
+}
+function sessionStats(s){
+  var mins=num(s.elapsedSec,0)/60, cost=0, self=0, ext=0;
+  (s.interruptions||[]).forEach(function(x){
+    cost+=num(x.cost,0);
+    if((SRC[x.src]||{}).group==="ext") ext++; else self++;
+  });
+  return {mins:mins, cost:cost, self:self, ext:ext,
+          count:(s.interruptions||[]).length,
+          focused:Math.max(0,mins-cost),
+          longest:longestGap(s),
+          shortfall:num(s.planned,0)-mins};
+}
+function totals(){
+  var t={n:state.sessions.length, mins:0, focused:0, count:0, self:0, ext:0, longest:0,
+         cost:{}, zeroSessions:0, shortSessions:0, planned:0};
+  state.sessions.forEach(function(s){
+    var q=sessionStats(s);
+    t.mins+=q.mins; t.focused+=q.focused; t.count+=q.count;
+    t.self+=q.self; t.ext+=q.ext; t.planned+=num(s.planned,0);
+    if(q.longest>t.longest) t.longest=q.longest;
+    if(q.count===0) t.zeroSessions++;
+    if(num(s.planned,0)>0 && q.mins < num(s.planned,0)*0.75) t.shortSessions++;
+    (s.interruptions||[]).forEach(function(x){
+      t.cost[x.src]=(t.cost[x.src]||0)+num(x.cost,0);
+    });
+  });
+  t.perHour = t.mins>0 ? t.count/(t.mins/60) : 0;
+  var tot=t.self+t.ext;
+  t.selfPct = tot ? t.self/tot*100 : 0;
+  t.extPct  = tot ? t.ext/tot*100 : 0;
+  var top=null;
+  for(var k in t.cost){ if(t.cost.hasOwnProperty(k)){ if(!top || t.cost[k]>t.cost[top]) top=k; } }
+  t.topCost=top;
+  return t;
+}
+function topSources(group,limit){
+  var counts={};
+  state.sessions.forEach(function(s){
+    (s.interruptions||[]).forEach(function(x){
+      var d=SRC[x.src];
+      if(!d) return;
+      if(group && d.group!==group) return;
+      counts[x.src]=(counts[x.src]||0)+1;
+    });
+  });
+  var arr=[];
+  for(var k in counts){ if(counts.hasOwnProperty(k)) arr.push({src:k,n:counts[k]}); }
+  arr.sort(function(a,b){ return b.n-a.n; });
+  return arr.slice(0,limit||2);
+}
+
+/* ---- rendering ---- */
+function renderCurrent(){
+  var a=state.active, body=$("#cur-body");
+  TMW.clear(body);
+  var has = !!(a && a.interruptions.length);
+  $("#cur-wrap").hidden=!has;
+  $("#cur-empty").hidden=has;
+  $("#cur-empty").textContent = a ? "Nothing logged in this session yet." : "No session running, so there is nothing to log against.";
+  if(!has) return;
+  a.interruptions.forEach(function(x,i){
+    var d=SRC[x.src]||{label:"(unknown)",group:"self"};
+    var tr=el("tr");
+    tr.appendChild(el("td",null,clockText(x.sec)));
+    tr.appendChild(el("td",null,d.label));
+    var td=el("td");
+    td.appendChild(el("span","tag "+(d.group==="ext"?"tag-info":"tag-warn"), d.group==="ext"?"external":"self"));
+    tr.appendChild(td);
+    tr.appendChild(el("td",null,x.note||"—"));
+    tr.appendChild(el("td","num",num(x.cost,0)+" min"));
+    var act=el("td","col-act");
+    var b=el("button","btn btn-sm btn-danger","Remove");
+    b.type="button";
+    b.setAttribute("aria-label","Remove the interruption logged at "+clockText(x.sec)+", "+d.label);
+    b.addEventListener("click",function(){
+      a.interruptions.splice(i,1);
+      renderCurrent(); paintClock(); save();
+      TMW.live("Interruption removed. "+TMW.plural(a.interruptions.length,"interruption")+" left in this session.");
+    });
+    act.appendChild(b);
+    tr.appendChild(act);
+    body.appendChild(tr);
+  });
+}
+
+function renderHistory(){
+  var body=$("#hist-body");
+  TMW.clear(body);
+  if(!state.sessions.length){
+    var tr=el("tr");
+    var td=el("td",null,"No completed sessions yet.");
+    td.colSpan=9;
+    tr.appendChild(td); body.appendChild(tr);
+    return;
+  }
+  state.sessions.forEach(function(s){
+    var q=sessionStats(s);
+    var tr=el("tr");
+    tr.appendChild(el("td",null,s.date));
+    var th=el("th",null,s.task||"(unnamed)");
+    th.setAttribute("scope","row");
+    tr.appendChild(th);
+    tr.appendChild(el("td","num",num(s.planned,0)+" min"));
+    tr.appendChild(el("td","num",round(q.focused,0)+" min"));
+    tr.appendChild(el("td","num",String(q.count)));
+    tr.appendChild(el("td","num",String(q.self)));
+    tr.appendChild(el("td","num",String(q.ext)));
+    tr.appendChild(el("td","num",dur(q.longest)));
+    var act=el("td","col-act");
+    var b=el("button","btn btn-sm btn-danger","Delete");
+    b.type="button";
+    b.setAttribute("aria-label","Delete the session "+(s.task||"unnamed")+" from "+s.date);
+    b.addEventListener("click",function(){
+      if(!window.confirm("Delete the session “"+(s.task||"unnamed")+"” from "+s.date+"?")) return;
+      for(var i=0;i<state.sessions.length;i++){
+        if(state.sessions[i].id===s.id){ state.sessions.splice(i,1); break; }
+      }
+      renderHistory(); renderStats(); save();
+      TMW.live("Session deleted. "+TMW.plural(state.sessions.length,"session")+" left.");
+    });
+    act.appendChild(b);
+    tr.appendChild(act);
+    body.appendChild(tr);
+  });
+  var t=totals(), sum=el("tr","sum");
+  sum.appendChild(el("td",null,"All"));
+  var sth=el("th",null,TMW.plural(t.n,"session"));
+  sth.setAttribute("scope","row");
+  sum.appendChild(sth);
+  sum.appendChild(el("td","num",round(t.planned,0)+" min"));
+  sum.appendChild(el("td","num",round(t.focused,0)+" min"));
+  sum.appendChild(el("td","num",String(t.count)));
+  sum.appendChild(el("td","num",String(t.self)));
+  sum.appendChild(el("td","num",String(t.ext)));
+  sum.appendChild(el("td","num",dur(t.longest)));
+  sum.appendChild(el("td","col-act",""));
+  body.appendChild(sum);
+}
+
+function renderStats(){
+  var t=totals(), c=$("#cards");
+  TMW.clear(c);
+  function card(n,k,tone){
+    var d=el("div","card");
+    if(tone) d.setAttribute("data-tone",tone);
+    d.appendChild(el("span","n",n));
+    d.appendChild(el("span","k",k));
+    c.appendChild(d);
+  }
+  card(t.n ? TMW.hm(t.focused) : "—","total focused time", t.focused>0?"good":null);
+  card(t.mins>=5 ? round(t.perHour,1) : "—",
+       t.mins>=5 ? "interruptions per hour" : "interruptions per hour — under 5 minutes logged, no rate yet",
+       t.mins>=5 ? (t.perHour>4?"bad":(t.perHour>2?"warn":"good")) : null);
+  card((t.self+t.ext) ? round(t.selfPct,0)+"% / "+round(t.extPct,0)+"%" : "—","self / external split");
+  card(t.n ? dur(t.longest) : "—","longest uninterrupted stretch", t.n ? (t.longest<900?"warn":"good") : null);
+  card(t.topCost ? SRC[t.topCost].label : "—", t.topCost ? "most expensive source — "+TMW.plural(round(t.cost[t.topCost],0),"minute")+" lost" : "most expensive source");
+
+  var adv=$("#advice");
+  TMW.clear(adv);
+  if(!t.n){
+    adv.appendChild(el("p",null,"Finish a session or two and observations will appear here."));
+    return;
+  }
+  var out=[];
+
+  if(t.n===1){
+    out.push("One session is not a pattern. Whatever this log says about you right now, it could equally be a description of one Tuesday afternoon. Run three or four before you change anything, and try to include one bad day — the bad days are where the useful data is.");
+  }
+
+  if(t.n>=2 && t.zeroSessions===t.n){
+    out.push("Every session is logged with zero interruptions. That is possible, and it is also the single most common way this log goes wrong: people stop logging long before they stop being interrupted. If you genuinely sat unbroken for "+TMW.hm(t.mins)+", that is worth knowing. If you noticed yourself thinking \"that one doesn't count,\" it counted.");
+  }
+
+  if(t.count>=3 && t.self>t.ext){
+    var tops=topSources("self",2);
+    var lead="Most of your interruptions started with you — "+t.self+" of "+(t.self+t.ext)+
+      " ("+round(t.selfPct,0)+"%). This is the usual finding and it is the one nobody expects. It is not a willpower problem and there is nothing here to be ashamed of; it is a cue-and-environment problem. Your attention went where the environment made it easy to go.";
+    out.push(lead);
+    tops.forEach(function(x,i){
+      out.push((i===0?"Biggest self-source":"Next self-source")+" — "+SRC[x.src].label.toLowerCase()+
+        " ("+TMW.plural(x.n,"time")+"). One concrete change: "+SRC[x.src].fix+".");
+    });
+  } else if(t.count>=3 && t.ext>t.self){
+    var te=topSources("ext",1);
+    out.push("Most of your interruptions came from outside you — "+t.ext+" of "+(t.self+t.ext)+
+      " ("+round(t.extPct,0)+"%). That is the less common pattern and it usually means the place you are working is the problem rather than the habit. "+
+      (te.length ? "The biggest single one is "+SRC[te[0].src].label.toLowerCase()+"; one concrete change: "+SRC[te[0].src].fix+"." : ""));
+  }
+
+  if(t.mins>=10 && t.perHour>4){
+    out.push("You are being interrupted about "+round(t.perHour,1)+" times an hour — roughly one every "+
+      round(60/t.perHour,0)+" minutes. At that rate no stretch is ever long enough for work that needs a whole system loaded into your head: debugging, a proof, a design you have to hold all at once. You can still do reading, tidying and mechanical work at this rate, so use fragmented time for those and defend one block a day for the rest.");
+  }
+
+  if(t.longest>0 && t.longest<900){
+    out.push("Your longest uninterrupted stretch across every session is "+dur(t.longest)+
+      ". Under about fifteen minutes you are mostly paying reload costs — you finish getting back into the problem roughly when the next interruption arrives. The target is not a longer total; it is one longer stretch.");
+  }
+
+  if(t.n>=2 && t.shortSessions>=Math.ceil(t.n/2)){
+    out.push(t.shortSessions+" of your "+t.n+" sessions ended well short of the target you set — under three quarters of the planned time. Either the targets are aspirational rather than real, or something is ending sessions for you. Set the target to a length you have actually managed twice, then push it up from there. A 25-minute target you hit beats a 90-minute one you abandon.");
+  }
+
+  if(t.topCost && t.cost[t.topCost]>0){
+    out.push("By minutes lost rather than by count, the most expensive source is "+SRC[t.topCost].label.toLowerCase()+
+      " at "+TMW.plural(round(t.cost[t.topCost],0),"minute")+" across "+TMW.plural(t.n,"session")+
+      ". Frequency and cost are not the same list — fix the expensive one first.");
+  }
+
+  if(t.n>=2 && t.mins>=10 && t.perHour<=2 && t.longest>=1500 && t.count>0){
+    out.push("At "+round(t.perHour,1)+" interruptions an hour with a longest run of "+dur(t.longest)+
+      ", your sessions are already the shape that hard work needs. The thing to protect now is the schedule that makes those blocks possible, not the concentration itself.");
+  }
+
+  if(!out.length) out.push("Nothing in the log is flagged. Keep going and check again after another few sessions.");
+
+  var ul=el("ul");
+  out.forEach(function(x){ ul.appendChild(el("li",null,x)); });
+  adv.appendChild(ul);
+}
+
+function renderButtons(){
+  var a=state.active, running=!!(a && a.running);
+  $("#btn-start").disabled=running;
+  $("#btn-start").textContent = a ? "Resume" : "Start";
+  $("#btn-pause").disabled=!running;
+  $("#btn-end").disabled=!a;
+  $("#btn-interrupt").disabled=!running;
+  $("#int-hint").textContent = running
+    ? "Log it as it happens. The elapsed second is recorded so the tool can work out your longest unbroken stretch."
+    : "The button turns on once a session is running.";
+}
+function renderAll(){
+  paintClock(); renderButtons(); renderCurrent(); renderHistory(); renderStats();
+}
+function save(){ if(store){ fold(); store.save(); } }
+
+/* ---- actions ---- */
+function chosenSrc(){
+  var r=TMW.$$("input[name=src]");
+  for(var i=0;i<r.length;i++){ if(r[i].checked) return r[i].value; }
+  return "phone";
+}
+function doStart(){
+  var a=state.active;
+  if(a){
+    a.running=true; a.startTs=Date.now();
+    startTimer(); renderAll(); mirror("at resume"); save();
+    TMW.live("Session resumed at "+spoken(elapsed())+".");
+    return;
+  }
+  var t=num($("#target").value,25);
+  if(t<1) t=25;
+  state.task=$("#task").value;
+  state.target=t;
+  state.active={ task:state.task, target:t, date:TMW.today(),
+                 baseSec:0, startTs:Date.now(), running:true,
+                 announced:false, interruptions:[] };
+  startTimer(); renderAll(); mirror("at start"); save();
+  TMW.live("Session started on "+(state.task.trim()||"an unnamed task")+", target "+TMW.plural(t,"minute")+".");
+}
+function doPause(){
+  var a=state.active;
+  if(!a || !a.running) return;
+  fold();
+  a.running=false; a.startTs=null;
+  stopTimer(); renderAll(); mirror("at pause"); save();
+  TMW.live("Paused at "+spoken(elapsed())+". "+TMW.plural(a.interruptions.length,"interruption")+" logged so far.");
+}
+function doEnd(){
+  var a=state.active;
+  if(!a) return;
+  fold();
+  var sec=Math.round(elapsed());
+  if(sec<1){
+    TMW.live("That session had no time on the clock, so it was discarded rather than filed.");
+    stopTimer(); state.active=null; renderAll(); mirror(); save();
+    return;
+  }
+  var rec={ id:"s"+(nextId++), date:a.date, task:(a.task||"").trim()||"(unnamed task)",
+            planned:num(a.target,25), elapsedSec:sec, interruptions:a.interruptions };
+  state.sessions.push(rec);
+  var q=sessionStats(rec);
+  stopTimer();
+  state.active=null;
+  renderAll();
+  $("#clock-sr").textContent="Elapsed time at end: "+spoken(sec)+".";
+  save();
+  TMW.live("Session ended at "+spoken(sec)+". "+TMW.plural(q.count,"interruption")+
+    ", longest unbroken stretch "+dur(q.longest)+". Filed into the history table.");
+}
+function doInterrupt(){
+  var a=state.active;
+  if(!a || !a.running) return;
+  fold();
+  var src=chosenSrc(), d=SRC[src];
+  var cost=num($("#int-cost").value,1);
+  if(cost<0) cost=0;
+  var at=Math.round(elapsed());
+  a.interruptions.push({ sec:at, src:src, note:$("#int-note").value.trim(), cost:cost });
+  $("#int-note").value="";
+  renderCurrent(); paintClock(); save();
+  TMW.live("Logged at "+spoken(at)+": "+d.label+", "+(d.group==="ext"?"external":"self")+", "+
+    TMW.plural(cost,"minute")+" lost. "+TMW.plural(a.interruptions.length,"interruption")+" this session.");
+}
+
+/* ---- example ---- */
+function isoAgo(n){
+  var d=TMW.addDays(new Date(),-n);
+  return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+}
+function loadExample(){
+  nextId=1;
+  state.active=null;
+  stopTimer();
+  state.task="Trace the segfault to the free() call";
+  state.target=25;
+  state.sessions=[
+    { id:"s"+(nextId++), date:isoAgo(6), task:"Debug segfault in the linked-list assignment",
+      planned:25, elapsedSec:1500, interruptions:[
+        {sec:240,  src:"phone",   note:"checked a message",            cost:2},
+        {sec:600,  src:"msg",     note:"group chat about the lab",     cost:1},
+        {sec:900,  src:"tabs",    note:"went looking for a Stack Overflow answer and kept reading", cost:3},
+        {sec:1180, src:"phone",   note:"",                             cost:2}
+      ]},
+    { id:"s"+(nextId++), date:isoAgo(4), task:"Write up the thermo lab discussion section",
+      planned:50, elapsedSec:2100, interruptions:[
+        {sec:300,  src:"wander",  note:"started thinking about the internship deadline", cost:1},
+        {sec:520,  src:"spoke",   note:"housemate asked about dinner",  cost:4},
+        {sec:1100, src:"phone",   note:"",                              cost:3},
+        {sec:1500, src:"tabs",    note:"checked the course page again", cost:2}
+      ]},
+    { id:"s"+(nextId++), date:isoAgo(2), task:"Proof for discrete maths problem set, Q4",
+      planned:25, elapsedSec:1500, interruptions:[
+        {sec:180,  src:"gotup",   note:"coffee",                        cost:2},
+        {sec:700,  src:"noise",   note:"building work outside the library window", cost:1},
+        {sec:1020, src:"phone",   note:"",                              cost:2}
+      ]},
+    { id:"s"+(nextId++), date:isoAgo(1), task:"Refactor the sensor driver for robotics club",
+      planned:45, elapsedSec:2400, interruptions:[
+        {sec:420,  src:"meeting", note:"standup ran over",              cost:6},
+        {sec:960,  src:"tabs",    note:"",                              cost:2},
+        {sec:1500, src:"phone",   note:"",                              cost:2},
+        {sec:1980, src:"msg",     note:"club channel ping",             cost:1}
+      ]}
+  ];
+  state.reflect="";
+  $("#task").value=state.task;
+  $("#target").value=state.target;
+  $("#reflect").value="";
+  renderAll();
+  mirror();
+  save();
+  var t=totals();
+  TMW.live("Example loaded: "+TMW.plural(t.n,"session")+", "+t.count+" interruptions, "+
+    round(t.selfPct,0)+"% of them self-started.");
+}
+
+/* ---- summary ---- */
+function summary(){
+  var t=totals(), L=[];
+  L.push("FOCUS SESSION LOG");
+  L.push("Sessions recorded: "+t.n);
+  L.push("");
+  L.push("SESSIONS");
+  if(!state.sessions.length) L.push("  (none)");
+  state.sessions.forEach(function(s){
+    var q=sessionStats(s);
+    L.push("  "+s.date+"  "+s.task);
+    L.push("    planned "+num(s.planned,0)+" min | on the clock "+round(q.mins,0)+
+           " min | focused "+round(q.focused,0)+" min");
+    L.push("    interruptions "+q.count+" ("+q.self+" self, "+q.ext+" external) | longest run "+dur(q.longest));
+    (s.interruptions||[]).forEach(function(x){
+      var d=SRC[x.src]||{label:"(unknown)",group:"self"};
+      L.push("      "+clockText(x.sec)+"  "+d.label+" ["+(d.group==="ext"?"external":"self")+"]  "+
+             num(x.cost,0)+" min"+(x.note?"  — "+x.note:""));
+    });
+  });
+  if(state.active){
+    L.push("");
+    L.push("SESSION STILL OPEN: "+((state.active.task||"").trim()||"(unnamed)")+
+           " — "+clockText(elapsed())+" on the clock, "+state.active.interruptions.length+" interruptions");
+  }
+  L.push("");
+  L.push("TOTALS");
+  L.push("  Total focused time: "+(t.n?TMW.hm(t.focused):"0m"));
+  L.push("  Time on the clock: "+(t.n?TMW.hm(t.mins):"0m"));
+  L.push("  Interruptions per hour: "+(t.mins>=5?round(t.perHour,1):"n/a — under 5 minutes logged"));
+  L.push("  Self vs external: "+round(t.selfPct,0)+"% self / "+round(t.extPct,0)+"% external");
+  L.push("  Longest uninterrupted stretch: "+(t.n?dur(t.longest):"n/a"));
+  L.push("  Most expensive source: "+(t.topCost ? SRC[t.topCost].label+" ("+round(t.cost[t.topCost],0)+" min lost)" : "n/a"));
+  L.push("");
+  L.push("OBSERVATIONS");
+  var items=TMW.$$("#advice li");
+  if(!items.length) L.push("  (none yet)");
+  items.forEach(function(li){ L.push("  - "+li.textContent.trim()); });
+  L.push("");
+  L.push("WHAT I WILL CHANGE ABOUT THE ENVIRONMENT");
+  L.push("  "+(String(state.reflect||"").trim()||"(not answered)"));
+  return L.join("\n");
+}
+
+/* ---- boot ---- */
+function applyState(o){
+  o=o||{};
+  stopTimer();
+  state.task=o.task||"";
+  state.target=num(o.target,25)||25;
+  state.sessions=Array.isArray(o.sessions)?o.sessions:[];
+  state.reflect=o.reflect||"";
+  state.active=null;
+  if(o.active && typeof o.active==="object"){
+    var a=o.active;
+    /* A restored session is always paused: the clock cannot have kept running
+       while the page was closed, so resuming from the stored elapsed time is the
+       only honest option. */
+    state.active={ task:a.task||"", target:num(a.target,25)||25, date:a.date||TMW.today(),
+                   baseSec:num(a.baseSec,0), startTs:null, running:false,
+                   announced:!!a.announced,
+                   interruptions:Array.isArray(a.interruptions)?a.interruptions:[] };
+  }
+  var max=0;
+  state.sessions.forEach(function(s){
+    var n=parseInt(String(s.id||"").replace(/\D/g,""),10);
+    if(!isNaN(n) && n>max) max=n;
+    if(!Array.isArray(s.interruptions)) s.interruptions=[];
+  });
+  nextId=max+1;
+  $("#task").value=state.task;
+  $("#target").value=state.target;
+  $("#reflect").value=state.reflect;
+  renderAll();
+  mirror();
+}
+
+store=TMW.wire({
+  key:"tmw.focuslog.v1",
+  filename:"focus-log.json",
+  tool:"focus-log",
+  resetPrompt:"Clear every session and interruption in this log? This cannot be undone.",
+  getState:function(){ return state; },
+  setState:applyState,
+  resetState:function(){ applyState(fresh()); TMW.live("Focus log cleared."); },
+  summary:summary,
+  afterLoad:function(){
+    var t=totals();
+    TMW.live("Save file loaded. "+TMW.plural(t.n,"session")+", "+t.count+" interruptions.");
+  }
+});
+
+$("#task").addEventListener("input",function(){
+  state.task=this.value;
+  if(state.active) state.active.task=this.value;
+  save();
+});
+$("#target").addEventListener("input",function(){
+  var v=num(this.value,25);
+  state.target=v;
+  if(state.active){ state.active.target=v; state.active.announced=false; }
+  paintClock(); save();
+});
+$("#reflect").addEventListener("input",function(){ state.reflect=this.value; save(); });
+$("#btn-start").addEventListener("click",doStart);
+$("#btn-pause").addEventListener("click",doPause);
+$("#btn-end").addEventListener("click",doEnd);
+$("#btn-interrupt").addEventListener("click",doInterrupt);
+$("#btn-example").addEventListener("click",function(){
+  if((state.sessions.length || state.active) &&
+     !window.confirm("Replace what you have with four example sessions?")) return;
+  loadExample();
+});
+
+if(!store.restore()){ applyState(state); }
+})();
+</script>
+</body>
+</html>

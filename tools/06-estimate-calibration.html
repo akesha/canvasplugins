@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estimate Calibration Trainer — Time Management Module</title>
+<style>
+:root{
+  --ink:#16181d;--ink-soft:#3d424d;--line:#8b909b;--line-soft:#c9cdd6;
+  --bg:#fff;--bg-soft:#f4f5f8;--focus:#0b3d91;--accent:#0b3d91;
+  --good:#1f5e46;--warnc:#8a5200;--bad:#8c1c2b;--info:#1b4f8c;
+  --good-bg:#e7f4ea;--warn-bg:#fdf3e0;--bad-bg:#fbe9eb;--info-bg:#e8eefb;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:1rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .35rem}
+h2{font-size:1.2rem;margin:2rem 0 .5rem;padding-bottom:.3rem;border-bottom:2px solid var(--line-soft)}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+p{margin:.5rem 0}
+a{color:var(--accent)}
+code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+  background:var(--bg-soft);padding:.05em .35em;border-radius:3px;border:1px solid var(--line-soft)}
+.lede{color:var(--ink-soft);max-width:70ch;margin-bottom:1rem}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--accent);padding:.6rem 1rem;z-index:100;border:2px solid var(--accent)}
+.skip:focus{left:.5rem;top:.5rem}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:3px}
+
+details.help,details.panel{border:1px solid var(--line-soft);border-radius:8px;padding:.25rem .75rem;background:var(--bg-soft);margin:1rem 0}
+details.help summary,details.panel summary{cursor:pointer;font-weight:600;padding:.55rem 0;min-height:24px}
+details.help ul,details.help ol,details.panel ul,details.panel ol{margin:.25rem 0 .75rem;padding-left:1.3rem}
+details.help li,details.panel li{margin:.35rem 0}
+details.panel{background:var(--info-bg);border-color:var(--info)}
+details.panel table{width:100%;border-collapse:collapse;margin:.5rem 0 .75rem;font-size:.9rem;background:#fff}
+details.panel th,details.panel td{border:1px solid var(--line-soft);padding:.35rem .5rem;text-align:left}
+details.panel thead th{background:var(--bg-soft)}
+
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 1rem;padding:.5rem 1rem 1rem}
+legend{font-weight:700;padding:0 .4rem}
+.field{display:flex;flex-direction:column;gap:.25rem;margin:.5rem 0}
+.field label,label.lbl{font-weight:600;font-size:.95rem}
+.row{display:flex;flex-wrap:wrap;gap:.9rem;align-items:flex-end}
+input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{
+  font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);
+  border-radius:6px;padding:.45rem .55rem;min-height:44px;max-width:100%}
+input[type=number]{width:7rem}
+textarea{min-height:5rem;width:100%;resize:vertical}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;flex:0 0 24px;margin:0;cursor:pointer}
+.hint{font-size:.85rem;color:var(--ink-soft)}
+.check{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;font-weight:600;font-size:.92rem;cursor:pointer}
+
+.btn{font:inherit;font-weight:600;cursor:pointer;min-height:44px;padding:.5rem 1rem;
+  border:2px solid var(--accent);border-radius:8px;background:#fff;color:var(--accent)}
+.btn:hover{background:var(--info-bg)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#092e6d}
+.btn-quiet{border-color:var(--line);color:var(--ink)}
+.btn-quiet:hover{background:var(--bg-soft)}
+.btn-sm{min-height:32px;min-width:32px;padding:.2rem .55rem;font-size:.85rem}
+.btn-danger{border-color:var(--bad);color:var(--bad)}
+.btn-danger:hover{background:var(--bad-bg)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+
+table.data{border-collapse:collapse;width:100%;font-size:.95rem;background:#fff}
+table.data caption{text-align:left;padding:.4rem 0;font-weight:600;color:var(--ink-soft);font-size:.9rem}
+table.data th,table.data td{border:1px solid var(--line-soft);padding:.4rem .55rem;text-align:left;vertical-align:middle}
+table.data thead th{background:var(--bg-soft)}
+table.data td.num,table.data th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.data tr.sum td,table.data tr.sum th{font-weight:700;background:var(--bg-soft)}
+.tscroll{overflow-x:auto;border:1px solid var(--line-soft);border-radius:8px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem;margin:.75rem 0}
+.card{border:1px solid var(--line-soft);border-radius:8px;padding:.6rem .8rem;background:var(--bg-soft)}
+.card .n{font-size:1.5rem;font-weight:800;display:block;line-height:1.2}
+.card .k{font-size:.85rem;color:var(--ink-soft)}
+.card[data-tone=good]{border-color:var(--good);background:var(--good-bg)}
+.card[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.card[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+
+.advice{border:2px solid var(--line-soft);border-radius:8px;padding:.75rem 1rem;background:#fff}
+.advice ul{margin:.4rem 0 0;padding-left:1.2rem}
+.advice li{margin:.4rem 0}
+.advice li.warn::marker{content:"! "}
+.tag{display:inline-block;font-size:.75rem;font-weight:800;padding:.1rem .45rem;border-radius:4px;
+  border:1px solid rgba(0,0,0,.35);color:#fff;white-space:nowrap;vertical-align:1px}
+.tag-good{background:var(--good)} .tag-warn{background:var(--warnc)}
+.tag-bad{background:var(--bad)} .tag-info{background:var(--info)} .tag-grey{background:#4a4f5a}
+
+.status{margin:1rem 0;padding:.65rem .85rem;border-radius:8px;border:2px solid var(--line-soft);
+  background:var(--bg-soft);font-size:.95rem;min-height:24px}
+.status[data-tone=ok]{border-color:var(--good);background:var(--good-bg)}
+.status[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.status[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.bar-track{background:var(--bg-soft);border:1px solid var(--line-soft);border-radius:5px;height:14px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent)}
+.minibar{display:block;height:9px;border-radius:5px;background:var(--accent);min-width:2px;margin-top:3px}
+
+footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--line-soft);font-size:.85rem;color:var(--ink-soft)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  @page{margin:14mm}
+  body{padding:0;font-size:11px}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .noprint,details.help,details.panel,.actions,.status,.btn,.skip{display:none!important}
+  .lede{font-size:10px}
+  h2{page-break-after:avoid;margin:.8rem 0 .3rem}
+  .tscroll{overflow:visible;border:0}
+  table.data{page-break-inside:auto}
+  table.data tr{page-break-inside:avoid}
+  table.data th,table.data td{padding:.15rem .35rem}
+  input[type=text],input[type=number],input[type=date],select{border:0;padding:0;min-height:0;
+    -webkit-appearance:none;appearance:none}
+  textarea{border:1px solid #999;min-height:3rem}
+  .card{page-break-inside:avoid}
+  ::placeholder{color:transparent!important}
+}
+
+.entry-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.75rem;align-items:end}
+.entry-form .field{margin:0}
+table.data td.ratio{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr[data-band=over] td.ratio{color:var(--bad)}
+tr[data-band=under] td.ratio{color:var(--info)}
+tr[data-band=close] td.ratio{color:var(--good)}
+.calib{border:2px solid var(--accent);border-radius:8px;padding:.75rem 1rem;background:var(--info-bg)}
+.calib-out{font-size:1.35rem;font-weight:800;margin:.5rem 0 0}
+.calib-out .lo{font-weight:600;font-size:1rem;color:var(--ink-soft);display:block}
+.scale{display:flex;height:16px;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:.35rem 0 .15rem}
+.scale span{display:block;height:100%}
+.scale-labels{display:flex;justify-content:space-between;font-size:.75rem;color:var(--ink-soft)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main-work">Skip to the log</a>
+<div class="wrap">
+
+<header>
+  <h1>Estimate Calibration Trainer</h1>
+  <p class="lede">Almost everyone underestimates, and almost everyone believes they are the exception. The only way to find out is to write the estimate down before the work and the actual after it, enough times that the pattern stops being deniable.</p>
+</header>
+
+<details class="help">
+  <summary>How to use this tool</summary>
+  <ol>
+    <li><strong>Before</strong> you start a task, log it with your honest estimate in hours. Not the time you wish it would take — the time you actually expect.</li>
+    <li><strong>After</strong> you finish, come back and fill in the actual. Count only time spent on the task.</li>
+    <li>After five or six entries a personal ratio appears. After fifteen it is worth trusting.</li>
+    <li>Use the calibrator at the bottom to turn a fresh estimate into a realistic one.</li>
+  </ol>
+  <p><strong>The one rule that makes this work:</strong> never edit the estimate after the fact. The moment you adjust an estimate to match what happened, the log stops measuring anything and starts flattering you.</p>
+  <p>A ratio of 2.0 means the task took twice as long as you thought. A ratio of 1.0 means you called it exactly.</p>
+</details>
+
+<details class="panel">
+  <summary>How this maps to Jira and similar trackers</summary>
+  <table>
+    <caption class="visually-hidden">Mapping between this tool and common tracker vocabulary</caption>
+    <thead><tr><th scope="col">Here</th><th scope="col">Jira</th><th scope="col">What teams actually argue about</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Estimate (hours)</th><td>Original Estimate</td><td>Whether to estimate in hours at all</td></tr>
+      <tr><th scope="row">Actual (hours)</th><td>Time Spent / worklog</td><td>Whether logging time is useful or surveillance</td></tr>
+      <tr><th scope="row">Your ratio</th><td>no direct equivalent</td><td>Most teams never compute this, which is why they keep missing</td></tr>
+      <tr><th scope="row">—</th><td>Story Points</td><td>Relative size, deliberately not hours</td></tr>
+      <tr><th scope="row">—</th><td>Velocity</td><td>Points completed per sprint — a team's empirical ratio in disguise</td></tr>
+    </tbody>
+  </table>
+  <p>Story points exist largely because hour estimates are so unreliable. A team estimates relative size, measures how many points it actually finishes per sprint, and plans from that measured number instead of from anyone's optimism. Velocity is the team-scale version of what this tool computes for one person. It is also routinely misused as a productivity metric by managers, which is why engineers get twitchy about it.</p>
+</details>
+
+<main id="main-work">
+
+<section aria-labelledby="add-h" class="noprint">
+  <h2 id="add-h">Log a task</h2>
+  <fieldset>
+    <legend>New entry</legend>
+    <div class="entry-form">
+      <div class="field" style="grid-column:span 2">
+        <label for="f-task">Task</label>
+        <input type="text" id="f-task" maxlength="90" placeholder="e.g. Write the FEA validation section">
+      </div>
+      <div class="field">
+        <label for="f-cat">Type of work</label>
+        <select id="f-cat"></select>
+      </div>
+      <div class="field">
+        <label for="f-est">Estimate (hours)</label>
+        <input type="number" id="f-est" min="0.25" step="0.25" placeholder="2">
+      </div>
+      <div class="field">
+        <label for="f-act">Actual (hours)</label>
+        <input type="number" id="f-act" min="0" step="0.25" placeholder="leave blank">
+      </div>
+      <div class="field">
+        <label for="f-date">Date</label>
+        <input type="date" id="f-date">
+      </div>
+    </div>
+    <p class="hint">Leave the actual blank when you log the estimate up front, then fill it in later from the table. That order is the whole point.</p>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="btn-add">Add entry</button>
+      <button type="button" class="btn btn-quiet" id="btn-example">Load an example</button>
+    </div>
+  </fieldset>
+  <p class="status" id="live" role="status" aria-live="polite">No entries yet.</p>
+</section>
+
+<section aria-labelledby="log-h">
+  <h2 id="log-h">Your log</h2>
+  <div class="tscroll">
+    <table class="data" id="log-table">
+      <caption>Estimates and actuals. Fill in an actual by typing in its cell.</caption>
+      <thead><tr>
+        <th scope="col">Date</th><th scope="col">Task</th><th scope="col">Type</th>
+        <th scope="col" class="num">Est.</th><th scope="col" class="num">Actual</th>
+        <th scope="col" class="num">Ratio</th><th scope="col"><span class="visually-hidden">Actions</span></th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="stats-h">
+  <h2 id="stats-h">What your log says</h2>
+  <div class="cards" id="cards"></div>
+  <h3>By type of work</h3>
+  <table class="data" id="cat-table">
+    <caption>Median ratio per type of work. Types with fewer than three finished entries are marked as too few to trust.</caption>
+    <thead><tr>
+      <th scope="col">Type</th><th scope="col" class="num">Finished</th>
+      <th scope="col" class="num">Median ratio</th><th scope="col">Reading</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="advice" id="advice" style="margin-top:1rem"><p>Log a few finished tasks and observations will appear here.</p></div>
+</section>
+
+<section aria-labelledby="calib-h">
+  <h2 id="calib-h">Calibrate a new estimate</h2>
+  <div class="calib">
+    <div class="row">
+      <div class="field">
+        <label for="c-est">Your gut estimate (hours)</label>
+        <input type="number" id="c-est" min="0.25" step="0.25" value="4">
+      </div>
+      <div class="field">
+        <label for="c-cat">Type of work</label>
+        <select id="c-cat"></select>
+      </div>
+    </div>
+    <p class="calib-out" id="calib-out">Log some finished tasks first.</p>
+  </div>
+  <p class="hint">This multiplies your estimate by your own measured median. It is not a prediction — it is your track record applied to your optimism.</p>
+</section>
+
+<section aria-labelledby="ref-h">
+  <h2 id="ref-h">Reflect</h2>
+  <div class="field">
+    <label for="q1">Look at your worst miss. What did you not know when you made that estimate that you knew halfway through? That gap is the thing to go looking for next time, before you commit to a number.</label>
+    <textarea id="q1"></textarea>
+  </div>
+</section>
+
+<section aria-labelledby="save-h" class="noprint">
+  <h2 id="save-h">Keep your work</h2>
+  <p>This tool remembers your work in this browser on this device. Nothing is sent anywhere.</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="btn-print">Print / Save as PDF</button>
+    <button type="button" class="btn" id="btn-copy">Copy summary to clipboard</button>
+    <button type="button" class="btn" id="btn-save">Download save file</button>
+    <button type="button" class="btn" id="btn-load">Open save file</button>
+    <button type="button" class="btn btn-quiet" id="btn-reset">Clear everything</button>
+    <input type="file" id="file-input" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true">
+  </div>
+  <p class="status" id="save-status" role="status" aria-live="polite">Autosave is on.</p>
+</section>
+
+</main>
+<footer><p>Estimate Calibration Trainer — Time Management module. Built to WCAG 2.2 AA. All work stays on your own device.</p></footer>
+</div>
+
+<script>
+/* Shared kit for the Time Management interactive tools.
+   Exposes window.TMW. Every tool supplies its own state shape and summary text. */
+var TMW = (function(){
+"use strict";
+
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+
+var storageOK = (function(){
+  try{ window.localStorage.setItem("__tmw","1"); window.localStorage.removeItem("__tmw"); return true; }
+  catch(e){ return false; }
+})();
+
+function el(tag,cls,text){
+  var n=document.createElement(tag);
+  if(cls) n.className=cls;
+  if(text!==undefined && text!==null) n.textContent=String(text);
+  return n;
+}
+function clear(node){ while(node && node.firstChild) node.removeChild(node.firstChild); }
+
+/* ---- announcements ---- */
+var liveTimer=null;
+function live(msg){
+  var node=$("#live"); if(!node) return;
+  clearTimeout(liveTimer);
+  liveTimer=setTimeout(function(){ node.textContent=msg; },180);
+}
+function status(msg,tone){
+  var node=$("#save-status"); if(!node) return;
+  node.textContent=msg;
+  if(tone) node.setAttribute("data-tone",tone); else node.removeAttribute("data-tone");
+}
+
+/* ---- files ---- */
+function download(name,text,type){
+  var blob=new Blob([text],{type:type||"application/json"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); },2000);
+}
+function copy(text){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.setAttribute("readonly","");
+    ta.style.position="fixed"; ta.style.top="-1000px";
+    document.body.appendChild(ta); ta.select();
+    var ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+    status(ok ? "Summary copied. Paste it into your Canvas submission."
+              : "This browser blocked copying. Use Download save file instead.", ok?"ok":"warn");
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){
+      status("Summary copied. Paste it into your Canvas submission.","ok");
+    }, fallback);
+  } else { fallback(); }
+}
+
+/* ---- numbers ---- */
+function num(v,d){ var n=parseFloat(v); return isNaN(n) ? (d===undefined?0:d) : n; }
+function round(n,p){ var f=Math.pow(10,p===undefined?1:p); return Math.round(n*f)/f; }
+function plural(n,one,many){ return n+" "+(n===1?one:(many||one+"s")); }
+function vb(n,sing,plur){ return n===1?sing:plur; }
+function pad(n){ return (n<10?"0":"")+n; }
+function hm(mins){
+  mins=Math.round(mins);
+  var h=Math.floor(mins/60), m=mins%60;
+  return h ? h+"h "+pad(m)+"m" : m+"m";
+}
+function today(){
+  var d=new Date();
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function parseDate(s){
+  if(!s) return null;
+  var p=String(s).split("-");
+  if(p.length!==3) return null;
+  var d=new Date(+p[0], +p[1]-1, +p[2]);
+  return isNaN(d.getTime()) ? null : d;
+}
+function fmtDate(d){
+  if(!d) return "";
+  var days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  return days[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate();
+}
+function addDays(d,n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+
+/* ---- vague language detection, shared by several tools ---- */
+/* Words that are vague wherever they appear — used for goal statements. */
+var VAGUE_ANY=["better","more","improve","improved","some","stuff","things","various",
+  "asap","soon","a lot","effectively","efficiently","successfully","properly","regularly","consistently"];
+/* Openers that make a TASK name vague. Only checked at the start of a title, because
+   word sense matters: "review the draft" is vague, "the review panel" is not. */
+var VAGUE_LEAD=["work on","working on","look into","looking into","deal with","figure out",
+  "get started on","start on","think about","touch base on","dig into","flesh out","follow up on",
+  "understand","learn about","learn","familiarize","explore","research","review","study",
+  "continue","finish up","do","handle","address","prepare","organize","plan","discuss","consider"];
+
+function vagueWords(text){
+  var t=" "+String(text||"").toLowerCase().replace(/[^\w\s]/g," ")+" ";
+  var hits=[];
+  VAGUE_ANY.forEach(function(w){ if(t.indexOf(" "+w+" ")>-1) hits.push(w); });
+  return hits;
+}
+function vagueLead(text){
+  var t=String(text||"").toLowerCase().replace(/^\s+/,"");
+  var best=null;
+  VAGUE_LEAD.forEach(function(w){
+    if(t.indexOf(w)===0){
+      var after=t.charAt(w.length);
+      if(after==="" || after===" "){ if(!best || w.length>best.length) best=w; }
+    }
+  });
+  return best;
+}
+function hasNumber(text){ return /\d/.test(String(text||"")); }
+
+/* ---- export wiring ----
+   opts: {key, filename, tool, getState, setState, resetState, summary, afterLoad}
+*/
+function wire(opts){
+  var K=opts.key;
+
+  function save(){
+    if(!storageOK) return;
+    try{ localStorage.setItem(K, JSON.stringify(opts.getState())); }catch(e){}
+  }
+  function restore(){
+    if(!storageOK) return false;
+    try{
+      var raw=localStorage.getItem(K);
+      if(!raw) return false;
+      var o=JSON.parse(raw);
+      if(!o) return false;
+      opts.setState(o);
+      return true;
+    }catch(e){ return false; }
+  }
+
+  var printBtn=$("#btn-print"), copyBtn=$("#btn-copy"), saveBtn=$("#btn-save"),
+      loadBtn=$("#btn-load"), fileIn=$("#file-input"), resetBtn=$("#btn-reset");
+
+  if(printBtn) printBtn.addEventListener("click", function(){ window.print(); });
+  if(copyBtn)  copyBtn.addEventListener("click", function(){ copy(opts.summary()); });
+  if(saveBtn)  saveBtn.addEventListener("click", function(){
+    download(opts.filename, JSON.stringify({tool:opts.tool,version:1,data:opts.getState()},null,2));
+    status("Save file downloaded. Keep it somewhere you will find it again.","ok");
+  });
+  if(loadBtn && fileIn){
+    loadBtn.addEventListener("click", function(){ fileIn.click(); });
+    fileIn.addEventListener("change", function(){
+      var f=this.files && this.files[0];
+      this.value="";
+      if(!f) return;
+      var fr=new FileReader();
+      fr.onload=function(){
+        try{
+          var o=JSON.parse(fr.result);
+          var d=(o && o.data) ? o.data : o;
+          if(!d || typeof d!=="object") throw new Error("bad");
+          opts.setState(d);
+          save();
+          status("Save file loaded.","ok");
+          if(opts.afterLoad) opts.afterLoad();
+        }catch(e){
+          status("That file could not be read. Choose the .json file this tool created.","warn");
+        }
+      };
+      fr.readAsText(f);
+    });
+  }
+  if(resetBtn) resetBtn.addEventListener("click", function(){
+    if(!window.confirm(opts.resetPrompt || "Clear everything in this tool? This cannot be undone.")) return;
+    opts.resetState();
+    save();
+    status("Everything cleared.","ok");
+  });
+
+  if(!storageOK){
+    status("This page cannot store data in your browser here (common inside an LMS frame). Use Download save file before you close the page.","warn");
+  }
+
+  return { save:save, restore:restore };
+}
+
+return {
+  $:$, $$:$$, el:el, clear:clear,
+  storageOK:storageOK,
+  live:live, status:status,
+  download:download, copy:copy, wire:wire,
+  num:num, round:round, plural:plural, vb:vb, hm:hm, pad:pad,
+  today:today, parseDate:parseDate, fmtDate:fmtDate, addDays:addDays, daysBetween:daysBetween,
+  vagueWords:vagueWords, vagueLead:vagueLead, hasNumber:hasNumber
+};
+})();
+
+(function(){
+"use strict";
+var $=TMW.$, el=TMW.el, num=TMW.num, round=TMW.round;
+var CATS=["Coding","Debugging","Writing","Reading / literature","Lab / experiment",
+          "Design / CAD","Analysis / simulation","Admin / email","Studying"];
+var nextId=1;
+var state={entries:[],q1:""};
+var store;
+
+function fillSelect(sel,withAuto){
+  TMW.clear(sel);
+  if(withAuto){ var a=el("option",null,"All types combined"); a.value=""; sel.appendChild(a); }
+  CATS.forEach(function(c){ var o=el("option",null,c); o.value=c; sel.appendChild(o); });
+}
+
+function finished(){ return state.entries.filter(function(e){ return e.act!=="" && num(e.act,0)>0 && num(e.est,0)>0; }); }
+function ratioOf(e){ return num(e.act,0)/num(e.est,1); }
+function median(arr){
+  if(!arr.length) return null;
+  var a=arr.slice().sort(function(x,y){return x-y;});
+  var m=Math.floor(a.length/2);
+  return a.length%2 ? a[m] : (a[m-1]+a[m])/2;
+}
+function band(r){ return r>=1.2 ? "over" : (r<=0.85 ? "under" : "close"); }
+
+/* ---- rendering ---- */
+function render(){
+  var tb=$("#log-table").tBodies[0];
+  TMW.clear(tb);
+  if(!state.entries.length){
+    var tr=el("tr"); var td=el("td",null,"Nothing logged yet.");
+    td.colSpan=7; tr.appendChild(td); tb.appendChild(tr);
+  }
+  state.entries.forEach(function(e,i){
+    var tr=el("tr");
+    var th=el("th",null,e.date||"—"); th.scope="row"; th.className="num"; tr.appendChild(th);
+    tr.appendChild(el("td",null,e.task||"(unnamed)"));
+    tr.appendChild(el("td",null,e.cat||"—"));
+    var tdE=el("td",null,round(num(e.est,0),2)); tdE.className="num"; tr.appendChild(tdE);
+
+    var tdA=el("td"); tdA.className="num";
+    var ai=el("input"); ai.type="number"; ai.min="0"; ai.step="0.25"; ai.value=e.act;
+    ai.style.width="5.5rem"; ai.placeholder="—";
+    ai.setAttribute("aria-label","Actual hours for "+(e.task||"entry "+(i+1)));
+    ai.addEventListener("input",function(){ e.act=this.value; refresh(); });
+    tdA.appendChild(ai); tr.appendChild(tdA);
+
+    var tdR=el("td"); tdR.className="num ratio";
+    if(e.act!=="" && num(e.act,0)>0 && num(e.est,0)>0){
+      var r=ratioOf(e);
+      tdR.textContent=round(r,2)+"×";
+      tr.setAttribute("data-band",band(r));
+      var tag=el("span"," tag tag-"+(band(r)==="over"?"bad":band(r)==="under"?"info":"good"),
+        band(r)==="over"?"over":band(r)==="under"?"under":"close");
+      tdR.appendChild(document.createTextNode(" "));
+      tdR.appendChild(tag);
+    } else { tdR.textContent="pending"; }
+    tr.appendChild(tdR);
+
+    var tdX=el("td");
+    var b=el("button","btn btn-sm btn-danger","Delete");
+    b.type="button";
+    b.setAttribute("aria-label","Delete entry: "+(e.task||"entry "+(i+1)));
+    b.addEventListener("click",function(){
+      state.entries.splice(i,1); render(); refresh();
+      TMW.live("Entry deleted. "+headline());
+    });
+    tdX.appendChild(b); tr.appendChild(tdX);
+    tb.appendChild(tr);
+  });
+  refresh();
+}
+
+function stats(){
+  var f=finished();
+  var ratios=f.map(ratioOf);
+  var totalEst=0, totalAct=0, over=0;
+  f.forEach(function(e){ totalEst+=num(e.est,0); totalAct+=num(e.act,0); if(ratioOf(e)>1.05) over++; });
+  var med=median(ratios);
+  var sorted=ratios.slice().sort(function(a,b){return a-b;});
+  var q1=median(sorted.slice(0,Math.floor(sorted.length/2)));
+  var q3=median(sorted.slice(Math.ceil(sorted.length/2)));
+  return {n:state.entries.length, done:f.length, pending:state.entries.length-f.length,
+          totalEst:totalEst, totalAct:totalAct, med:med,
+          agg: totalEst>0 ? totalAct/totalEst : null,
+          overPct: f.length ? over/f.length*100 : 0,
+          iqr: (q1!==null&&q3!==null) ? q3-q1 : null, ratios:ratios};
+}
+function catStats(){
+  var out=[];
+  CATS.forEach(function(c){
+    var f=finished().filter(function(e){ return e.cat===c; });
+    if(!f.length) return;
+    out.push({cat:c,n:f.length,med:median(f.map(ratioOf))});
+  });
+  return out;
+}
+function headline(){
+  var s=stats();
+  if(!s.done) return s.n+" logged, none finished yet.";
+  return s.done+" finished, median ratio "+round(s.med,2)+"×.";
+}
+
+function refresh(){
+  var s=stats(), c=$("#cards");
+  TMW.clear(c);
+  function card(n,k,tone){
+    var d=el("div","card"); if(tone) d.setAttribute("data-tone",tone);
+    d.appendChild(el("span","n",n)); d.appendChild(el("span","k",k)); c.appendChild(d);
+  }
+  card(s.done+" / "+s.n,"finished / logged");
+  card(s.med===null?"—":round(s.med,2)+"×","your median ratio",
+       s.med===null?null:(s.med>1.25?"bad":(s.med<0.85?"warn":"good")));
+  card(round(s.totalEst,1)+" h","total estimated");
+  card(round(s.totalAct,1)+" h","total actual", s.totalAct>s.totalEst?"warn":null);
+  card(s.done?Math.round(s.overPct)+"%":"—","of tasks ran over");
+
+  var tb=$("#cat-table").tBodies[0];
+  TMW.clear(tb);
+  var cs=catStats();
+  if(!cs.length){
+    var tr0=el("tr"); var td0=el("td",null,"Nothing finished yet."); td0.colSpan=4;
+    tr0.appendChild(td0); tb.appendChild(tr0);
+  }
+  cs.sort(function(a,b){ return b.med-a.med; }).forEach(function(x){
+    var tr=el("tr");
+    var th=el("th",null,x.cat); th.scope="row"; tr.appendChild(th);
+    var t1=el("td",null,String(x.n)); t1.className="num"; tr.appendChild(t1);
+    var t2=el("td",null,round(x.med,2)+"×"); t2.className="num";
+    var bar=el("span","minibar"); bar.style.width=Math.min(100,x.med/3*100)+"%";
+    bar.style.background = x.med>1.25?"var(--bad)":(x.med<0.85?"var(--warnc)":"var(--good)");
+    bar.setAttribute("aria-hidden","true");
+    t2.appendChild(bar); tr.appendChild(t2);
+    var read = x.n<3 ? "too few to trust yet"
+      : x.med>1.5 ? "you badly underestimate this"
+      : x.med>1.15 ? "you underestimate this"
+      : x.med<0.85 ? "you pad this"
+      : "roughly calibrated";
+    tr.appendChild(el("td",null,read));
+    tb.appendChild(tr);
+  });
+
+  renderAdvice(s,cs);
+  renderCalib(s,cs);
+  if(store) store.save();
+}
+
+function renderAdvice(s,cs){
+  var adv=$("#advice"); TMW.clear(adv);
+  if(!s.done){ adv.appendChild(el("p",null,"Log a few finished tasks and observations will appear here.")); return; }
+  var out=[];
+  if(s.done<5){
+    out.push("Only "+TMW.plural(s.done,"finished entry","finished entries")+" so far. That is a sample, not a pattern — do not change how you estimate yet. Come back at fifteen.");
+  }
+  if(s.done>=5 && s.med>1.25){
+    out.push("Your median task takes "+round(s.med,2)+" times as long as you predict. The fix is not to try harder at estimating; it is to multiply. When you next say \"about four hours,\" write down "+round(4*s.med,1)+".");
+  }
+  if(s.done>=5 && s.med<0.85){
+    out.push("You finish in "+round(s.med,2)+" of your estimated time — you pad. Padding feels safe and it is not free: it hides real capacity, and on a team it makes everyone else plan around slack that does not exist.");
+  }
+  if(s.done>=5 && s.med>=0.85 && s.med<=1.25){
+    out.push("Your median is "+round(s.med,2)+"× — that is genuinely well calibrated, which is rare. The number to watch now is the spread, not the middle.");
+  }
+  if(s.iqr!==null && s.iqr>0.9 && s.done>=6){
+    out.push("Your ratios are all over the place (middle half spans "+round(s.iqr,2)+"). Your problem is not bias, it is variance — you cannot tell in advance which tasks will blow up. Before your next estimate, ask what you would have to look up or decide first. That is usually where the variance lives.");
+  }
+  if(s.overPct>=75 && s.done>=6){
+    out.push(Math.round(s.overPct)+"% of your tasks ran over. At that rate, any plan built from your raw estimates has essentially no chance of holding.");
+  }
+  var trusted=cs.filter(function(x){return x.n>=3;});
+  if(trusted.length>=2){
+    var worst=trusted[0], best=trusted[trusted.length-1];
+    if(worst.med-best.med>0.6){
+      out.push("The gap between types is large: "+worst.cat.toLowerCase()+" runs at "+round(worst.med,2)+
+        "× while "+best.cat.toLowerCase()+" runs at "+round(best.med,2)+
+        "×. One multiplier will not serve both. Estimate them separately.");
+    }
+  }
+  if(s.pending>=3){
+    out.push(TMW.plural(s.pending,"entry","entries")+" still have no actual. An estimate with no actual next to it teaches you nothing — the closing of the loop is the entire exercise.");
+  }
+  var exact=s.ratios.filter(function(r){ return Math.abs(r-1)<0.001; }).length;
+  if(s.done>=5 && exact/s.done>0.6){
+    out.push("Most of your ratios are exactly 1.00. Either you are unusually precise, or you are filling in the actual to match the estimate. Be honest about which — the second one produces a log that agrees with you and helps you never.");
+  }
+  var rounds=finished().filter(function(e){ var v=num(e.est,0); return v===Math.round(v); }).length;
+  if(s.done>=6 && rounds/s.done>0.9){
+    out.push("Every estimate is a whole number of hours. That is a sign of anchoring on round numbers rather than reasoning about the work. Try estimating in quarter hours for a week and see whether the ratios tighten.");
+  }
+  var ul=el("ul");
+  out.forEach(function(t){ ul.appendChild(el("li",null,t)); });
+  adv.appendChild(ul);
+}
+
+function renderCalib(s,cs){
+  var outEl=$("#calib-out");
+  var est=num($("#c-est").value,0);
+  var cat=$("#c-cat").value;
+  TMW.clear(outEl);
+  if(!s.done || est<=0){
+    outEl.textContent="Log some finished tasks first.";
+    return;
+  }
+  var use=s.med, basis="your overall median across "+TMW.plural(s.done,"task");
+  if(cat){
+    var hit=null;
+    cs.forEach(function(x){ if(x.cat===cat) hit=x; });
+    if(hit && hit.n>=3){ use=hit.med; basis="your "+cat.toLowerCase()+" median across "+TMW.plural(hit.n,"task"); }
+    else if(hit){ basis="your overall median (only "+TMW.plural(hit.n,"entry","entries")+" for "+cat.toLowerCase()+", not enough yet)"; }
+  }
+  var calibrated=est*use;
+  outEl.appendChild(document.createTextNode("Plan for "+round(calibrated,1)+" hours."));
+  var lo=el("span","lo",round(est,2)+" h × "+round(use,2)+" — "+basis+".");
+  outEl.appendChild(lo);
+  if(s.done<8){
+    outEl.appendChild(el("span","lo","Based on fewer than eight finished tasks, so treat this as a nudge rather than a number."));
+  }
+}
+
+/* ---- example ---- */
+function loadExample(){
+  nextId=1;
+  var d=new Date(); d.setDate(d.getDate()-24);
+  function day(n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n);
+    return x.getFullYear()+"-"+TMW.pad(x.getMonth()+1)+"-"+TMW.pad(x.getDate()); }
+  var rows=[
+    ["Set up the FEA mesh for the bracket","Analysis / simulation",3,4.5,0],
+    ["Debug the sensor read loop dropping samples","Debugging",2,7,2],
+    ["Draft the methods section","Writing",3,4,4],
+    ["Read four papers on fatigue in additive parts","Reading / literature",4,3.5,5],
+    ["Machine the second test coupon","Lab / experiment",2,2.5,7],
+    ["Fix the units bug in the post-processor","Debugging",1,4,9],
+    ["CAD revision after the design review","Design / CAD",4,5,11],
+    ["Write the results section with figures","Writing",4,5.5,12],
+    ["Convergence study, three mesh densities","Analysis / simulation",5,8,14],
+    ["Chase the lab booking and order the load cell","Admin / email",1,1,16],
+    ["Track down why the rig zero drifts","Debugging",2,6.5,18],
+    ["Slide deck for the progress review","Writing",3,3.5,20],
+    ["Rework the fixture after the coupon slipped","Design / CAD",3,4,21],
+    ["Second convergence run with the finer mesh","Analysis / simulation",4,5,22],
+    ["Prep for the sponsor call","Admin / email",1,"",23]
+  ];
+  state.entries=rows.map(function(r){
+    return {id:"e"+(nextId++), task:r[0], cat:r[1], est:String(r[2]), act:String(r[3]), date:day(r[4])};
+  });
+  render();
+  TMW.live("Example loaded. "+headline());
+}
+
+/* ---- summary ---- */
+function summary(){
+  var s=stats(), L=[];
+  L.push("ESTIMATE CALIBRATION LOG");
+  L.push("");
+  L.push("ENTRIES");
+  state.entries.forEach(function(e){
+    var r=(e.act!==""&&num(e.act,0)>0&&num(e.est,0)>0) ? round(ratioOf(e),2)+"x" : "pending";
+    L.push("  "+(e.date||"—")+"  "+(e.task||"(unnamed)")+"  ["+(e.cat||"—")+"]  est "+
+      round(num(e.est,0),2)+" h / actual "+(e.act===""?"—":round(num(e.act,0),2)+" h")+"  ratio "+r);
+  });
+  L.push("");
+  L.push("TOTALS");
+  L.push("  Finished: "+s.done+" of "+s.n);
+  L.push("  Total estimated: "+round(s.totalEst,1)+" h");
+  L.push("  Total actual: "+round(s.totalAct,1)+" h");
+  L.push("  Median ratio: "+(s.med===null?"n/a":round(s.med,2)+"x"));
+  L.push("  Aggregate ratio: "+(s.agg===null?"n/a":round(s.agg,2)+"x"));
+  L.push("  Ran over: "+Math.round(s.overPct)+"% of finished tasks");
+  L.push("");
+  L.push("BY TYPE OF WORK");
+  catStats().forEach(function(x){
+    L.push("  "+x.cat+": "+x.n+" finished, median "+round(x.med,2)+"x"+(x.n<3?"  (too few to trust)":""));
+  });
+  L.push("");
+  L.push("OBSERVATIONS");
+  TMW.$$("#advice li").forEach(function(li){ L.push("  - "+li.textContent.trim()); });
+  L.push("");
+  L.push("REFLECTION — the worst miss and what was unknown at estimate time");
+  L.push("  "+(state.q1.trim()||"(not answered)"));
+  return L.join("\n");
+}
+
+/* ---- boot ---- */
+function applyState(o){
+  state.entries=Array.isArray(o.entries)?o.entries:[];
+  state.q1=o.q1||"";
+  var max=0;
+  state.entries.forEach(function(e){
+    var n=parseInt(String(e.id).replace(/\D/g,""),10);
+    if(!isNaN(n)&&n>max) max=n;
+    if(e.act===undefined||e.act===null) e.act="";
+    if(e.est===undefined||e.est===null) e.est="";
+  });
+  nextId=max+1;
+  $("#q1").value=state.q1;
+  render();
+}
+
+fillSelect($("#f-cat"),false);
+fillSelect($("#c-cat"),true);
+$("#f-date").value=TMW.today();
+
+store=TMW.wire({
+  key:"tmw.estimate.v1",
+  filename:"estimate-calibration.json",
+  tool:"estimate-calibration",
+  resetPrompt:"Delete the whole estimation log? This cannot be undone, and the log is only useful because it is long.",
+  getState:function(){ return state; },
+  setState:applyState,
+  resetState:function(){ applyState({entries:[],q1:""}); TMW.live("Log cleared."); },
+  summary:summary,
+  afterLoad:function(){ TMW.live("Save file loaded. "+headline()); }
+});
+
+function addEntry(){
+  var task=$("#f-task").value.trim();
+  var est=num($("#f-est").value,0);
+  if(!task){ TMW.live("Give the task a name before adding it."); $("#f-task").focus(); return; }
+  if(est<=0){ TMW.live("An entry needs an estimate greater than zero. That number is the whole point."); $("#f-est").focus(); return; }
+  state.entries.push({id:"e"+(nextId++), task:task, cat:$("#f-cat").value,
+    est:$("#f-est").value, act:$("#f-act").value, date:$("#f-date").value||TMW.today()});
+  $("#f-task").value=""; $("#f-est").value=""; $("#f-act").value="";
+  render();
+  TMW.live("Added “"+task+"”. "+headline());
+  $("#f-task").focus();
+}
+$("#btn-add").addEventListener("click",addEntry);
+$("#f-task").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); addEntry(); } });
+$("#f-est").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); addEntry(); } });
+$("#btn-example").addEventListener("click",function(){
+  if(state.entries.length && !window.confirm("Replace your log with the example entries?")) return;
+  loadExample();
+});
+$("#c-est").addEventListener("input",function(){ renderCalib(stats(),catStats()); });
+$("#c-cat").addEventListener("change",function(){ renderCalib(stats(),catStats()); });
+$("#q1").addEventListener("input",function(){ state.q1=this.value; store.save(); });
+
+if(!store.restore()){ applyState(state); }
+})();
+</script>
+</body>
+</html>

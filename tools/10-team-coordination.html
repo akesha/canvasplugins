@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Coordination Toolkit — Time Management Module</title>
+<style>
+:root{
+  --ink:#16181d;--ink-soft:#3d424d;--line:#8b909b;--line-soft:#c9cdd6;
+  --bg:#fff;--bg-soft:#f4f5f8;--focus:#0b3d91;--accent:#0b3d91;
+  --good:#1f5e46;--warnc:#8a5200;--bad:#8c1c2b;--info:#1b4f8c;
+  --good-bg:#e7f4ea;--warn-bg:#fdf3e0;--bad-bg:#fbe9eb;--info-bg:#e8eefb;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:1rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .35rem}
+h2{font-size:1.2rem;margin:2rem 0 .5rem;padding-bottom:.3rem;border-bottom:2px solid var(--line-soft)}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+p{margin:.5rem 0}
+a{color:var(--accent)}
+code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+  background:var(--bg-soft);padding:.05em .35em;border-radius:3px;border:1px solid var(--line-soft)}
+.lede{color:var(--ink-soft);max-width:70ch;margin-bottom:1rem}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--accent);padding:.6rem 1rem;z-index:100;border:2px solid var(--accent)}
+.skip:focus{left:.5rem;top:.5rem}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:3px}
+
+details.help,details.panel{border:1px solid var(--line-soft);border-radius:8px;padding:.25rem .75rem;background:var(--bg-soft);margin:1rem 0}
+details.help summary,details.panel summary{cursor:pointer;font-weight:600;padding:.55rem 0;min-height:24px}
+details.help ul,details.help ol,details.panel ul,details.panel ol{margin:.25rem 0 .75rem;padding-left:1.3rem}
+details.help li,details.panel li{margin:.35rem 0}
+details.panel{background:var(--info-bg);border-color:var(--info)}
+details.panel table{width:100%;border-collapse:collapse;margin:.5rem 0 .75rem;font-size:.9rem;background:#fff}
+details.panel th,details.panel td{border:1px solid var(--line-soft);padding:.35rem .5rem;text-align:left}
+details.panel thead th{background:var(--bg-soft)}
+
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 1rem;padding:.5rem 1rem 1rem}
+legend{font-weight:700;padding:0 .4rem}
+.field{display:flex;flex-direction:column;gap:.25rem;margin:.5rem 0}
+.field label,label.lbl{font-weight:600;font-size:.95rem}
+.row{display:flex;flex-wrap:wrap;gap:.9rem;align-items:flex-end}
+input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{
+  font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);
+  border-radius:6px;padding:.45rem .55rem;min-height:44px;max-width:100%}
+input[type=number]{width:7rem}
+textarea{min-height:5rem;width:100%;resize:vertical}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;flex:0 0 24px;margin:0;cursor:pointer}
+.hint{font-size:.85rem;color:var(--ink-soft)}
+.check{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;font-weight:600;font-size:.92rem;cursor:pointer}
+
+.btn{font:inherit;font-weight:600;cursor:pointer;min-height:44px;padding:.5rem 1rem;
+  border:2px solid var(--accent);border-radius:8px;background:#fff;color:var(--accent)}
+.btn:hover{background:var(--info-bg)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#092e6d}
+.btn-quiet{border-color:var(--line);color:var(--ink)}
+.btn-quiet:hover{background:var(--bg-soft)}
+.btn-sm{min-height:32px;min-width:32px;padding:.2rem .55rem;font-size:.85rem}
+.btn-danger{border-color:var(--bad);color:var(--bad)}
+.btn-danger:hover{background:var(--bad-bg)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+
+table.data{border-collapse:collapse;width:100%;font-size:.95rem;background:#fff}
+table.data caption{text-align:left;padding:.4rem 0;font-weight:600;color:var(--ink-soft);font-size:.9rem}
+table.data th,table.data td{border:1px solid var(--line-soft);padding:.4rem .55rem;text-align:left;vertical-align:middle}
+table.data thead th{background:var(--bg-soft)}
+table.data td.num,table.data th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.data tr.sum td,table.data tr.sum th{font-weight:700;background:var(--bg-soft)}
+.tscroll{overflow-x:auto;border:1px solid var(--line-soft);border-radius:8px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem;margin:.75rem 0}
+.card{border:1px solid var(--line-soft);border-radius:8px;padding:.6rem .8rem;background:var(--bg-soft)}
+.card .n{font-size:1.5rem;font-weight:800;display:block;line-height:1.2}
+.card .k{font-size:.85rem;color:var(--ink-soft)}
+.card[data-tone=good]{border-color:var(--good);background:var(--good-bg)}
+.card[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.card[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+
+.advice{border:2px solid var(--line-soft);border-radius:8px;padding:.75rem 1rem;background:#fff}
+.advice ul{margin:.4rem 0 0;padding-left:1.2rem}
+.advice li{margin:.4rem 0}
+.advice li.warn::marker{content:"! "}
+.tag{display:inline-block;font-size:.75rem;font-weight:800;padding:.1rem .45rem;border-radius:4px;
+  border:1px solid rgba(0,0,0,.35);color:#fff;white-space:nowrap;vertical-align:1px}
+.tag-good{background:var(--good)} .tag-warn{background:var(--warnc)}
+.tag-bad{background:var(--bad)} .tag-info{background:var(--info)} .tag-grey{background:#4a4f5a}
+
+.status{margin:1rem 0;padding:.65rem .85rem;border-radius:8px;border:2px solid var(--line-soft);
+  background:var(--bg-soft);font-size:.95rem;min-height:24px}
+.status[data-tone=ok]{border-color:var(--good);background:var(--good-bg)}
+.status[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.status[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.bar-track{background:var(--bg-soft);border:1px solid var(--line-soft);border-radius:5px;height:14px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent)}
+.minibar{display:block;height:9px;border-radius:5px;background:var(--accent);min-width:2px;margin-top:3px}
+
+footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--line-soft);font-size:.85rem;color:var(--ink-soft)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  @page{margin:14mm}
+  body{padding:0;font-size:11px}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .noprint,details.help,details.panel,.actions,.status,.btn,.skip{display:none!important}
+  .lede{font-size:10px}
+  h2{page-break-after:avoid;margin:.8rem 0 .3rem}
+  .tscroll{overflow:visible;border:0}
+  table.data{page-break-inside:auto}
+  table.data tr{page-break-inside:avoid}
+  table.data th,table.data td{padding:.15rem .35rem}
+  input[type=text],input[type=number],input[type=date],select{border:0;padding:0;min-height:0;
+    -webkit-appearance:none;appearance:none}
+  textarea{border:1px solid #999;min-height:3rem}
+  .card{page-break-inside:avoid}
+  ::placeholder{color:transparent!important}
+}
+
+.editor-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.4rem 0}
+.editor-row input[type=text]{flex:1 1 16rem;min-width:10rem}
+.editor-row .rowbtns{display:flex;gap:.3rem}
+.raci select{min-height:44px;min-width:8.6rem;font-size:.85rem;padding:.3rem .35rem}
+.raci th[scope=row]{min-width:12rem;font-weight:600}
+.raci td.check{min-width:11rem}
+.flags{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
+.flags .why{font-size:.8rem;color:var(--ink-soft);flex:1 1 100%}
+.key{list-style:none;margin:.5rem 0 1rem;padding:0;display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.4rem}
+.key li{border:1px solid var(--line-soft);border-radius:8px;background:var(--bg-soft);padding:.4rem .6rem;font-size:.9rem}
+.key b{display:inline-block;min-width:1.2rem}
+textarea.msg{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9rem;
+  min-height:12rem;background:var(--bg-soft)}
+.chk-list{display:flex;flex-direction:column;gap:.1rem;margin:.35rem 0}
+.chk-list .check{align-items:flex-start;font-weight:500}
+.chk-list .check span{padding-top:.55rem}
+.big-line{font-size:1.05rem;font-weight:700;margin:.75rem 0;padding:.6rem .8rem;
+  border:2px solid var(--line-soft);border-radius:8px;background:var(--bg-soft)}
+@media print{
+  .rowbtns,.add-bar{display:none!important}
+  .raci select{-webkit-appearance:none;appearance:none;border:0;min-width:0;min-height:0}
+  textarea.msg{min-height:9rem}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main-work">Skip to the toolkit</a>
+<div class="wrap">
+
+<header>
+  <h1>Team Coordination Toolkit</h1>
+  <p class="lede">Most student projects do not fail on the engineering. They fail because nobody could say who owned a piece of work, because someone sat stuck for two days without asking, or because the team spent forty hours in meetings about thirty hours of work. Three small instruments for those three failures.</p>
+</header>
+
+<details class="help">
+  <summary>How to use this tool</summary>
+  <ol>
+    <li><strong>Part 1 — the RACI grid.</strong> Add your team, add the tasks, then set one role per person per task. The grid checks itself as you go: every task needs exactly one A and at least one R.</li>
+    <li><strong>Part 2 — the blocker message.</strong> Fill in the five fields and the tool assembles a message you can paste into Slack, Teams or an email. The fields are the ones your reader needs and no others.</li>
+    <li><strong>Part 3 — the meeting cost.</strong> Put in the head count, the length and a rate. The number is not an accounting figure. It exists so you can hold it next to the work the meeting is about.</li>
+    <li>The analysis near the bottom reads all three parts together, because coordination problems rarely stay in one place.</li>
+  </ol>
+  <p><strong>The point of the RACI grid is not the grid.</strong> It is the argument you have while filling it in. If two people reach for the same A, you have found a real disagreement about ownership that would otherwise have surfaced in week eleven.</p>
+  <p>Every control is a button, a select or a text field. Nothing requires dragging or a mouse.</p>
+</details>
+
+<details class="panel">
+  <summary>How this maps to Jira and similar trackers</summary>
+  <table>
+    <caption class="visually-hidden">Mapping between this tool and common tracker vocabulary</caption>
+    <thead><tr><th scope="col">Here</th><th scope="col">Jira</th><th scope="col">Asana / Trello / Linear</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">R — Responsible</th><td>Assignee</td><td>Assignee / Owner</td></tr>
+      <tr><th scope="row">A — Accountable</th><td>Reporter, or the epic owner</td><td>Project owner / Task creator</td></tr>
+      <tr><th scope="row">C — Consulted</th><td>Requested reviewer, or an @mention on the ticket</td><td>Collaborator</td></tr>
+      <tr><th scope="row">I — Informed</th><td>Watcher</td><td>Follower / Subscriber</td></tr>
+      <tr><th scope="row">Blocker message</th><td>Status "Blocked" plus an "is blocked by" link and a comment</td><td>Blocked-by dependency plus a comment</td></tr>
+      <tr><th scope="row">Needed by</th><td>Due date on the blocking issue</td><td>Due date</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Assignee, reporter, watcher.</strong> The assignee is the one person whose name is on the work — Jira allows exactly one, which is not a limitation, it is the whole idea. The reporter is whoever raised the issue and usually the person who decides whether it is actually done; on a well-run board that is your A. Watchers get every update and owe you nothing; that is your I. Adding someone as a watcher is cheap, so people over-add, and then nobody reads the notifications. Being deliberate about who is C and who is I is the difference between a ticket people follow and a ticket people mute.</p>
+  <p><strong>Blockers.</strong> A blocked ticket usually gets two things: a link ("is blocked by ENG-412") and a comment saying what is needed and from whom. The link is what shows up in reports; the comment is what a human actually reads. Escalation is normally time-based and boring — you raise it in standup, then you tag the person directly, then you ask your lead to help unstick it. Teams differ on how long each rung lasts. What almost every team agrees on is that a blocker nobody mentioned is worse than a blocker mentioned too early.</p>
+  <p><strong>Standups.</strong> The ritual exists so blockers surface within a day of appearing. It goes wrong in predictable ways: it turns into a status report to the lead rather than a coordination between peers; it drifts into problem-solving that only two of the six people need; or it becomes a place to perform busyness, where "I'll keep working on it" is said three days running and nobody asks what changed. The fix is unglamorous — say what is blocking you, name the person who can unblock it, and take the debugging to a separate conversation.</p>
+  <p><strong>An honest note on RACI.</strong> Formal RACI charts are far more common in large organisations, consultancies and regulated projects than in five-person engineering teams. Plenty of working engineers have never filled one in. But the questions the grid asks — who is doing this, who answers for it, who gets a say, who just needs to know — get answered on every team whether or not anyone writes them down. On small teams they get answered informally, and often badly: by whoever speaks first, or by whoever cares most, or by default when the deadline arrives and it turns out nobody did the thing. Filling in the grid once, early, is a cheap way to have the argument while it is still cheap.</p>
+</details>
+
+<main id="main-work">
+
+<section aria-labelledby="raci-h">
+  <h2 id="raci-h">Part 1 — Who owns what (RACI)</h2>
+  <ul class="key">
+    <li><b>R</b> <strong>Responsible</strong> — does the work. Can be more than one person, but somebody's hands are on it.</li>
+    <li><b>A</b> <strong>Accountable</strong> — the single person answerable for the outcome. Exactly one per task.</li>
+    <li><b>C</b> <strong>Consulted</strong> — gives input <em>before</em> the work is done. Two-way.</li>
+    <li><b>I</b> <strong>Informed</strong> — told <em>after</em>. One-way. Costs them nothing.</li>
+  </ul>
+
+  <div class="row">
+    <fieldset style="flex:1 1 22rem">
+      <legend>Team members</legend>
+      <div id="people"></div>
+      <div class="actions add-bar"><button type="button" class="btn btn-sm" id="btn-add-person">Add a person</button></div>
+    </fieldset>
+    <fieldset style="flex:1 1 22rem">
+      <legend>Tasks</legend>
+      <div id="tasks"></div>
+      <div class="actions add-bar"><button type="button" class="btn btn-sm" id="btn-add-task">Add a task</button></div>
+    </fieldset>
+  </div>
+
+  <div class="tscroll raci" id="matrix"></div>
+</section>
+
+<section aria-labelledby="block-h">
+  <h2 id="block-h">Part 2 — Asking for help without wasting anyone's time</h2>
+  <p class="hint">The norm on most engineering teams is to ask after a <strong>bounded</strong> amount of time stuck — often somewhere around 30 to 60 minutes of genuinely being stuck, not 30 minutes of having the file open. Both directions are real failure modes with different costs. Ask too early and you spend someone else's attention on something you would have solved in ten more minutes, and you learn less. Ask too late and you burn a day of your own time on something they would have answered in ninety seconds, and the schedule eats it. The second mistake is more expensive and much more common.</p>
+
+  <fieldset>
+    <legend>Build the message</legend>
+    <div class="field">
+      <label for="b-what">What I am blocked on — one sentence</label>
+      <input type="text" id="b-what" maxlength="220" placeholder="e.g. The load-cell readings drift about 4% over a 20-minute run">
+    </div>
+    <div class="field">
+      <label for="b-tried">What I already tried — this is the field that separates a useful blocker report from a complaint</label>
+      <textarea id="b-tried" placeholder="Name the specific things you did and what each one told you."></textarea>
+      <p class="hint" id="tried-hint">Without this, the first reply you get is "have you tried the obvious thing," and you have lost another hour.</p>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:1 1 22rem">
+        <label for="b-need">Exactly what I need</label>
+        <input type="text" id="b-need" maxlength="220" placeholder="e.g. Fifteen minutes on the amplifier datasheet with someone who has used one">
+      </div>
+      <div class="field" style="flex:1 1 14rem">
+        <label for="b-who">From whom — a person's name, not "someone"</label>
+        <input type="text" id="b-who" maxlength="80" placeholder="e.g. Tomas">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:1 1 22rem">
+        <label for="b-unblocks">What it unblocks</label>
+        <input type="text" id="b-unblocks" maxlength="220" placeholder="e.g. The baseline trials, which the Methods section depends on">
+      </div>
+      <div class="field" style="flex:1 1 14rem">
+        <label for="b-by">By when</label>
+        <input type="text" id="b-by" maxlength="80" placeholder="e.g. Wednesday, before the 4pm lab slot">
+      </div>
+    </div>
+    <div class="field">
+      <label for="b-stuck">How long I have been stuck (minutes)</label>
+      <input type="number" id="b-stuck" min="0" max="4800" step="5" placeholder="45">
+    </div>
+  </fieldset>
+
+  <h3>The assembled message</h3>
+  <div class="field">
+    <label for="msg-out">Paste-ready message (read only)</label>
+    <textarea id="msg-out" class="msg" readonly></textarea>
+  </div>
+  <div class="flags" id="msg-flags"></div>
+  <div class="actions">
+    <button type="button" class="btn" id="btn-copy-msg">Copy the message</button>
+  </div>
+</section>
+
+<section aria-labelledby="meet-h">
+  <h2 id="meet-h">Part 3 — What this meeting costs</h2>
+  <fieldset>
+    <legend>The meeting</legend>
+    <div class="field">
+      <label for="m-topic">What is the meeting for?</label>
+      <input type="text" id="m-topic" maxlength="140" placeholder="e.g. Weekly firmware and integration sync">
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="m-att">Attendees</label>
+        <input type="number" id="m-att" min="1" max="60" step="1" value="5">
+      </div>
+      <div class="field">
+        <label for="m-min">Duration (minutes)</label>
+        <input type="number" id="m-min" min="5" max="480" step="5" value="60">
+      </div>
+      <div class="field">
+        <label for="m-rate">Hourly rate</label>
+        <input type="number" id="m-rate" min="0" max="500" step="5" value="45">
+      </div>
+      <div class="field">
+        <label for="m-weeks">Weeks in the term</label>
+        <input type="number" id="m-weeks" min="1" max="52" step="1" value="15">
+      </div>
+      <div class="field">
+        <label for="m-effort">Total effort of the work it is about (hours)</label>
+        <input type="number" id="m-effort" min="0" max="5000" step="1" placeholder="45">
+      </div>
+    </div>
+    <p class="hint">The default rate is a rough loaded cost for a junior engineer's time. Argue with it if you like — the point is the comparison, not the precision. A number that is wrong by 30% still tells you whether a recurring meeting is cheap or ruinous.</p>
+  </fieldset>
+
+  <div class="tscroll">
+    <table class="data">
+      <caption>What the meeting costs, once and across the term</caption>
+      <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Per meeting</th><th scope="col" class="num">Weekly, across the term</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Meetings</th><td class="num" id="c-n1">1</td><td class="num" id="c-nN">—</td></tr>
+        <tr><th scope="row">Person-hours</th><td class="num" id="c-ph1">—</td><td class="num" id="c-phN">—</td></tr>
+        <tr class="sum"><th scope="row">Cost</th><td class="num" id="c-cost1">—</td><td class="num" id="c-costN">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="big-line" id="cost-line">Fill in the numbers above and the comparison appears here.</p>
+
+  <fieldset>
+    <legend>Conditions under which the meeting is probably the right call anyway</legend>
+    <div class="chk-list" id="meet-checks"></div>
+    <p class="hint">If none of these are true, what you have is a status update, and a written one costs the team the two minutes it takes to read rather than the whole person-hours figure above. Written also leaves a record, lets people read it when they are not mid-task, and does not require six calendars to agree.</p>
+  </fieldset>
+</section>
+
+<p class="status" id="live" role="status" aria-live="polite">Add a person and a task to start, or load the example.</p>
+
+<div class="actions add-bar">
+  <button type="button" class="btn btn-quiet" id="btn-example">Load an example</button>
+</div>
+
+<section aria-labelledby="stats-h">
+  <h2 id="stats-h">What the three parts say together</h2>
+  <div class="cards" id="cards"></div>
+  <div class="advice" id="advice"><p>Fill in some of the toolkit and observations will appear here.</p></div>
+</section>
+
+<section aria-labelledby="note-h">
+  <h2 id="note-h">One more question</h2>
+  <div class="field">
+    <label for="reflect">What does your team currently do when someone is stuck? Write down what actually happens, not what should. Then say whether that is a norm anyone agreed to out loud, or just what happened the first time and nobody changed it.</label>
+    <textarea id="reflect"></textarea>
+  </div>
+</section>
+
+<section aria-labelledby="save-h" class="noprint">
+  <h2 id="save-h">Keep your work</h2>
+  <p>This tool remembers your work in this browser on this device. Nothing is sent anywhere.</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="btn-print">Print / Save as PDF</button>
+    <button type="button" class="btn" id="btn-copy">Copy summary to clipboard</button>
+    <button type="button" class="btn" id="btn-save">Download save file</button>
+    <button type="button" class="btn" id="btn-load">Open save file</button>
+    <button type="button" class="btn btn-quiet" id="btn-reset">Clear everything</button>
+    <input type="file" id="file-input" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true">
+  </div>
+  <p class="status" id="save-status" role="status" aria-live="polite">Autosave is on.</p>
+</section>
+
+</main>
+<footer><p>Team Coordination Toolkit — Time Management module. Built to WCAG 2.2 AA. All work stays on your own device.</p></footer>
+</div>
+
+<script>
+/* Shared kit for the Time Management interactive tools.
+   Exposes window.TMW. Every tool supplies its own state shape and summary text. */
+var TMW = (function(){
+"use strict";
+
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+
+var storageOK = (function(){
+  try{ window.localStorage.setItem("__tmw","1"); window.localStorage.removeItem("__tmw"); return true; }
+  catch(e){ return false; }
+})();
+
+function el(tag,cls,text){
+  var n=document.createElement(tag);
+  if(cls) n.className=cls;
+  if(text!==undefined && text!==null) n.textContent=String(text);
+  return n;
+}
+function clear(node){ while(node && node.firstChild) node.removeChild(node.firstChild); }
+
+/* ---- announcements ---- */
+var liveTimer=null;
+function live(msg){
+  var node=$("#live"); if(!node) return;
+  clearTimeout(liveTimer);
+  liveTimer=setTimeout(function(){ node.textContent=msg; },180);
+}
+function status(msg,tone){
+  var node=$("#save-status"); if(!node) return;
+  node.textContent=msg;
+  if(tone) node.setAttribute("data-tone",tone); else node.removeAttribute("data-tone");
+}
+
+/* ---- files ---- */
+function download(name,text,type){
+  var blob=new Blob([text],{type:type||"application/json"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); },2000);
+}
+function copy(text){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.setAttribute("readonly","");
+    ta.style.position="fixed"; ta.style.top="-1000px";
+    document.body.appendChild(ta); ta.select();
+    var ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+    status(ok ? "Summary copied. Paste it into your Canvas submission."
+              : "This browser blocked copying. Use Download save file instead.", ok?"ok":"warn");
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){
+      status("Summary copied. Paste it into your Canvas submission.","ok");
+    }, fallback);
+  } else { fallback(); }
+}
+
+/* ---- numbers ---- */
+function num(v,d){ var n=parseFloat(v); return isNaN(n) ? (d===undefined?0:d) : n; }
+function round(n,p){ var f=Math.pow(10,p===undefined?1:p); return Math.round(n*f)/f; }
+function plural(n,one,many){ return n+" "+(n===1?one:(many||one+"s")); }
+function vb(n,sing,plur){ return n===1?sing:plur; }
+function pad(n){ return (n<10?"0":"")+n; }
+function hm(mins){
+  mins=Math.round(mins);
+  var h=Math.floor(mins/60), m=mins%60;
+  return h ? h+"h "+pad(m)+"m" : m+"m";
+}
+function today(){
+  var d=new Date();
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function parseDate(s){
+  if(!s) return null;
+  var p=String(s).split("-");
+  if(p.length!==3) return null;
+  var d=new Date(+p[0], +p[1]-1, +p[2]);
+  return isNaN(d.getTime()) ? null : d;
+}
+function fmtDate(d){
+  if(!d) return "";
+  var days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  return days[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate();
+}
+function addDays(d,n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+
+/* ---- vague language detection, shared by several tools ---- */
+/* Words that are vague wherever they appear — used for goal statements. */
+var VAGUE_ANY=["better","more","improve","improved","some","stuff","things","various",
+  "asap","soon","a lot","effectively","efficiently","successfully","properly","regularly","consistently"];
+/* Openers that make a TASK name vague. Only checked at the start of a title, because
+   word sense matters: "review the draft" is vague, "the review panel" is not. */
+var VAGUE_LEAD=["work on","working on","look into","looking into","deal with","figure out",
+  "get started on","start on","think about","touch base on","dig into","flesh out","follow up on",
+  "understand","learn about","learn","familiarize","explore","research","review","study",
+  "continue","finish up","do","handle","address","prepare","organize","plan","discuss","consider"];
+
+function vagueWords(text){
+  var t=" "+String(text||"").toLowerCase().replace(/[^\w\s]/g," ")+" ";
+  var hits=[];
+  VAGUE_ANY.forEach(function(w){ if(t.indexOf(" "+w+" ")>-1) hits.push(w); });
+  return hits;
+}
+function vagueLead(text){
+  var t=String(text||"").toLowerCase().replace(/^\s+/,"");
+  var best=null;
+  VAGUE_LEAD.forEach(function(w){
+    if(t.indexOf(w)===0){
+      var after=t.charAt(w.length);
+      if(after==="" || after===" "){ if(!best || w.length>best.length) best=w; }
+    }
+  });
+  return best;
+}
+function hasNumber(text){ return /\d/.test(String(text||"")); }
+
+/* ---- export wiring ----
+   opts: {key, filename, tool, getState, setState, resetState, summary, afterLoad}
+*/
+function wire(opts){
+  var K=opts.key;
+
+  function save(){
+    if(!storageOK) return;
+    try{ localStorage.setItem(K, JSON.stringify(opts.getState())); }catch(e){}
+  }
+  function restore(){
+    if(!storageOK) return false;
+    try{
+      var raw=localStorage.getItem(K);
+      if(!raw) return false;
+      var o=JSON.parse(raw);
+      if(!o) return false;
+      opts.setState(o);
+      return true;
+    }catch(e){ return false; }
+  }
+
+  var printBtn=$("#btn-print"), copyBtn=$("#btn-copy"), saveBtn=$("#btn-save"),
+      loadBtn=$("#btn-load"), fileIn=$("#file-input"), resetBtn=$("#btn-reset");
+
+  if(printBtn) printBtn.addEventListener("click", function(){ window.print(); });
+  if(copyBtn)  copyBtn.addEventListener("click", function(){ copy(opts.summary()); });
+  if(saveBtn)  saveBtn.addEventListener("click", function(){
+    download(opts.filename, JSON.stringify({tool:opts.tool,version:1,data:opts.getState()},null,2));
+    status("Save file downloaded. Keep it somewhere you will find it again.","ok");
+  });
+  if(loadBtn && fileIn){
+    loadBtn.addEventListener("click", function(){ fileIn.click(); });
+    fileIn.addEventListener("change", function(){
+      var f=this.files && this.files[0];
+      this.value="";
+      if(!f) return;
+      var fr=new FileReader();
+      fr.onload=function(){
+        try{
+          var o=JSON.parse(fr.result);
+          var d=(o && o.data) ? o.data : o;
+          if(!d || typeof d!=="object") throw new Error("bad");
+          opts.setState(d);
+          save();
+          status("Save file loaded.","ok");
+          if(opts.afterLoad) opts.afterLoad();
+        }catch(e){
+          status("That file could not be read. Choose the .json file this tool created.","warn");
+        }
+      };
+      fr.readAsText(f);
+    });
+  }
+  if(resetBtn) resetBtn.addEventListener("click", function(){
+    if(!window.confirm(opts.resetPrompt || "Clear everything in this tool? This cannot be undone.")) return;
+    opts.resetState();
+    save();
+    status("Everything cleared.","ok");
+  });
+
+  if(!storageOK){
+    status("This page cannot store data in your browser here (common inside an LMS frame). Use Download save file before you close the page.","warn");
+  }
+
+  return { save:save, restore:restore };
+}
+
+return {
+  $:$, $$:$$, el:el, clear:clear,
+  storageOK:storageOK,
+  live:live, status:status,
+  download:download, copy:copy, wire:wire,
+  num:num, round:round, plural:plural, vb:vb, hm:hm, pad:pad,
+  today:today, parseDate:parseDate, fmtDate:fmtDate, addDays:addDays, daysBetween:daysBetween,
+  vagueWords:vagueWords, vagueLead:vagueLead, hasNumber:hasNumber
+};
+})();
+
+(function(){
+"use strict";
+var $=TMW.$, el=TMW.el, num=TMW.num, round=TMW.round;
+
+var ROLES=[
+  {v:"",  t:"— not involved —"},
+  {v:"R", t:"R — Responsible"},
+  {v:"A", t:"A — Accountable"},
+  {v:"C", t:"C — Consulted"},
+  {v:"I", t:"I — Informed"}
+];
+var CHECKS=[
+  "A decision has to be made and it genuinely needs several people in the room at once",
+  "Something is faster to resolve by talking than by writing it down and waiting",
+  "There is interpersonal weight — conflict, disappointment, credit, or trust to repair",
+  "Someone needs context that nobody on the team has managed to write down yet"
+];
+
+var nextId=1, store=null, checkCells=[];
+var state=fresh();
+
+function fresh(){
+  return {
+    people:[], tasks:[],
+    blocker:{what:"",tried:"",need:"",who:"",unblocks:"",by:"",stuck:""},
+    meeting:{topic:"",att:5,mins:60,rate:45,weeks:15,effort:"",checks:[false,false,false,false]},
+    reflect:""
+  };
+}
+function nid(p){ return p+(nextId++); }
+function money(n){
+  var s=Math.round(n).toString();
+  return "$"+s.replace(/\B(?=(\d{3})+(?!\d))/g,",");
+}
+function pname(p){ return (p.name||"").trim() || "(unnamed person)"; }
+function tname(t){ return (t.name||"").trim() || "(unnamed task)"; }
+function roleOf(t,pid){ return (t.roles && t.roles[pid]) || ""; }
+
+/* ---------- Part 1: analysis ---------- */
+function countRoles(t){
+  var c={R:0,A:0,C:0,I:0};
+  state.people.forEach(function(p){ var r=roleOf(t,p.id); if(c.hasOwnProperty(r)) c[r]++; });
+  return c;
+}
+function taskFlags(t){
+  var c=countRoles(t), n=state.people.length, f=[];
+  if(!n) return f;
+  if(c.A===0) f.push({c:"bad",t:"no A",why:"nobody is answerable, so it will not happen"});
+  else if(c.A>1) f.push({c:"bad",t:c.A+" A's",why:"two accountable people is the same as none — each assumes the other has it"});
+  if(c.R===0) f.push({c:"warn",t:"no R",why:"nobody's hands are on this"});
+  if(c.C>=3 && c.C>=n-1) f.push({c:"warn",t:"all consulted",why:"this is how a three-person decision becomes a five-person meeting"});
+  if(!f.length) f.push({c:"good",t:"clear",why:""});
+  return f;
+}
+function personStats(){
+  var out=[], nt=state.tasks.length;
+  state.people.forEach(function(p){
+    var s={id:p.id,name:pname(p),R:0,A:0,C:0,I:0,none:0};
+    state.tasks.forEach(function(t){
+      var r=roleOf(t,p.id);
+      if(s.hasOwnProperty(r) && r) s[r]++; else s.none++;
+    });
+    s.share = nt ? s.R/nt : 0;
+    out.push(s);
+  });
+  return out;
+}
+function raciStats(){
+  var noA=[], multiA=[], noR=[], allC=[];
+  state.tasks.forEach(function(t){
+    var c=countRoles(t), n=state.people.length;
+    if(!n) return;
+    if(c.A===0) noA.push(tname(t));
+    else if(c.A>1) multiA.push(tname(t));
+    if(c.R===0) noR.push(tname(t));
+    if(c.C>=3 && c.C>=n-1) allC.push(tname(t));
+  });
+  var ok=0;
+  state.tasks.forEach(function(t){
+    var f=taskFlags(t);
+    if(f.length===1 && f[0].c==="good") ok++;
+  });
+  return {noA:noA,multiA:multiA,noR:noR,allC:allC,ok:ok,
+          people:state.people.length,tasks:state.tasks.length,
+          flagged:state.tasks.length-ok,persons:personStats()};
+}
+
+/* ---------- Part 2: message ---------- */
+function dateish(s){
+  s=String(s||"");
+  if(!s.trim()) return false;
+  if(/\d/.test(s)) return true;
+  return /(mon|tues|tue|wed|thur|thu|fri|sat|sun|today|tomorrow|tonight|eod|standup|stand-up|morning|afternoon|noon|midnight)/i.test(s);
+}
+function messageText(){
+  var b=state.blocker, L=[];
+  function v(x,fb){ x=String(x||"").trim(); return x || fb; }
+  L.push("Blocked: "+v(b.what,"(not filled in)"));
+  L.push("");
+  L.push("What I have already tried:");
+  L.push("  "+v(b.tried,"(not filled in — this is the field people read first)"));
+  L.push("");
+  L.push("What I need: "+v(b.need,"(not filled in)"));
+  L.push("Who I am asking: "+v(b.who,"(nobody named)"));
+  L.push("");
+  L.push("This unblocks: "+v(b.unblocks,"(not filled in)"));
+  L.push("Needed by: "+v(b.by,"(no deadline given)"));
+  var m=num(b.stuck,-1);
+  L.push("Stuck on this for: "+(m>=0 ? TMW.hm(m) : "(not filled in)"));
+  return L.join("\n");
+}
+function msgFlags(){
+  var b=state.blocker, f=[], tried=String(b.tried||"").trim();
+  if(!String(b.what||"").trim()) f.push({c:"grey",t:"no problem stated",why:"the first line is the one people skim"});
+  if(!tried) f.push({c:"bad",t:"nothing tried listed",why:"without this the message reads as a complaint, not a report"});
+  else if(tried.length<20) f.push({c:"warn",t:"thin on attempts",why:"\""+tried+"\" is not enough for anyone to rule anything out"});
+  if(!String(b.who||"").trim()) f.push({c:"warn",t:"no named person",why:"a request addressed to everyone is a request addressed to nobody"});
+  if(!String(b.by||"").trim()) f.push({c:"warn",t:"no deadline",why:"without a by-when this sits behind whatever has a date on it"});
+  else if(!dateish(b.by)) f.push({c:"warn",t:"vague deadline",why:"\""+String(b.by).trim()+"\" has no day or time in it"});
+  if(!f.length) f.push({c:"good",t:"complete",why:"problem, attempts, ask, named person, impact and a deadline"});
+  return f;
+}
+
+/* ---------- Part 3: meeting ---------- */
+function meetStats(){
+  var m=state.meeting;
+  var att=Math.max(0,num(m.att,0)), mins=Math.max(0,num(m.mins,0)),
+      rate=Math.max(0,num(m.rate,0)), weeks=Math.max(0,num(m.weeks,0)),
+      effort=num(m.effort,-1);
+  var ph=att*mins/60;
+  return {att:att,mins:mins,rate:rate,weeks:weeks,effort:effort,
+          ph:ph, cost:ph*rate, phN:ph*weeks, costN:ph*rate*weeks,
+          ticked:m.checks.filter(function(x){return !!x;}).length};
+}
+
+/* ---------- render: people & tasks editors ---------- */
+function renderPeople(){
+  var host=$("#people"); TMW.clear(host);
+  if(!state.people.length){ host.appendChild(el("p","hint","No team members yet.")); return; }
+  state.people.forEach(function(p,i){
+    var row=el("div","editor-row");
+    var inp=el("input"); inp.type="text"; inp.value=p.name; inp.maxLength=60;
+    inp.placeholder="Name";
+    inp.setAttribute("aria-label","Team member "+(i+1)+" name");
+    inp.addEventListener("input",function(){ p.name=this.value; renderMatrix(); refresh(); });
+    row.appendChild(inp);
+    var btns=el("div","rowbtns");
+    var rm=el("button","btn btn-sm btn-danger","Remove");
+    rm.type="button"; rm.setAttribute("aria-label","Remove team member "+pname(p));
+    rm.addEventListener("click",function(){
+      if(!window.confirm("Remove "+pname(p)+" and every role they hold?")) return;
+      state.tasks.forEach(function(t){ if(t.roles) delete t.roles[p.id]; });
+      state.people.splice(i,1);
+      renderPeople(); renderMatrix(); refresh();
+      TMW.live("Removed "+pname(p)+".");
+    });
+    btns.appendChild(rm); row.appendChild(btns);
+    host.appendChild(row);
+  });
+}
+function renderTasks(){
+  var host=$("#tasks"); TMW.clear(host);
+  if(!state.tasks.length){ host.appendChild(el("p","hint","No tasks yet.")); return; }
+  state.tasks.forEach(function(t,i){
+    var row=el("div","editor-row");
+    var inp=el("input"); inp.type="text"; inp.value=t.name; inp.maxLength=120;
+    inp.placeholder="A piece of work someone owns";
+    inp.setAttribute("aria-label","Task "+(i+1)+" name");
+    inp.addEventListener("input",function(){ t.name=this.value; renderMatrix(); refresh(); });
+    row.appendChild(inp);
+    var btns=el("div","rowbtns");
+    var rm=el("button","btn btn-sm btn-danger","Remove");
+    rm.type="button"; rm.setAttribute("aria-label","Remove task "+tname(t));
+    rm.addEventListener("click",function(){
+      if(!window.confirm("Remove the task “"+tname(t)+"” and its roles?")) return;
+      state.tasks.splice(i,1);
+      renderTasks(); renderMatrix(); refresh();
+      TMW.live("Removed "+tname(t)+".");
+    });
+    btns.appendChild(rm); row.appendChild(btns);
+    host.appendChild(row);
+  });
+}
+
+/* ---------- render: the matrix ---------- */
+function fillCheckCell(td,t){
+  TMW.clear(td);
+  var wrap=el("div","flags");
+  taskFlags(t).forEach(function(f){
+    wrap.appendChild(el("span","tag tag-"+f.c,f.t));
+    if(f.why) wrap.appendChild(el("span","why",f.why));
+  });
+  td.appendChild(wrap);
+}
+function renderMatrix(){
+  var host=$("#matrix"); TMW.clear(host); checkCells=[];
+  if(!state.people.length || !state.tasks.length){
+    host.appendChild(el("p","hint","Add at least one team member and one task and the grid appears here."));
+    return;
+  }
+  var tbl=el("table","data");
+  tbl.appendChild(el("caption",null,
+    "Who plays which role on each task. Every task needs exactly one A and at least one R."));
+  var thead=el("thead"), hr=el("tr");
+  hr.appendChild(function(){ var th=el("th",null,"Task"); th.scope="col"; return th; }());
+  state.people.forEach(function(p){
+    var th=el("th",null,pname(p)); th.scope="col"; hr.appendChild(th);
+  });
+  var thc=el("th",null,"Check"); thc.scope="col"; hr.appendChild(thc);
+  thead.appendChild(hr); tbl.appendChild(thead);
+
+  var tb=el("tbody");
+  state.tasks.forEach(function(t){
+    var tr=el("tr");
+    var th=el("th",null,tname(t)); th.scope="row"; tr.appendChild(th);
+    state.people.forEach(function(p){
+      var td=el("td");
+      var sel=el("select");
+      sel.setAttribute("aria-label","Role for "+pname(p)+" on task: "+tname(t));
+      ROLES.forEach(function(r){
+        var o=el("option",null,r.t); o.value=r.v;
+        if(roleOf(t,p.id)===r.v) o.selected=true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener("change",function(){
+        if(!t.roles) t.roles={};
+        t.roles[p.id]=this.value;
+        checkCells.forEach(function(c){ fillCheckCell(c.td,c.task); });
+        refresh();
+        TMW.live(pname(p)+" is now "+(this.value?this.options[this.selectedIndex].textContent:"not involved")+" on "+tname(t)+".");
+      });
+      td.appendChild(sel);
+      tr.appendChild(td);
+    });
+    var ctd=el("td","check");
+    fillCheckCell(ctd,t);
+    checkCells.push({td:ctd,task:t});
+    tr.appendChild(ctd);
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);
+  host.appendChild(tbl);
+}
+
+/* ---------- render: message + meeting ---------- */
+function renderMessage(){
+  $("#msg-out").value=messageText();
+  var host=$("#msg-flags"); TMW.clear(host);
+  msgFlags().forEach(function(f){
+    host.appendChild(el("span","tag tag-"+f.c,f.t));
+    if(f.why) host.appendChild(el("span","why",f.why));
+  });
+}
+function renderMeeting(){
+  var s=meetStats();
+  $("#c-nN").textContent = s.weeks ? String(Math.round(s.weeks)) : "—";
+  $("#c-ph1").textContent = round(s.ph,1)+" h";
+  $("#c-phN").textContent = round(s.phN,1)+" h";
+  $("#c-cost1").textContent = money(s.cost);
+  $("#c-costN").textContent = money(s.costN);
+  var line=$("#cost-line");
+  if(!s.ph){ line.textContent="Fill in the numbers above and the comparison appears here."; return; }
+  var txt="One instance of this meeting costs about "+round(s.ph,1)+
+    " hours of engineering time — "+money(s.cost)+" at the rate you entered. Held weekly for "+
+    TMW.plural(Math.round(s.weeks),"week")+", it costs "+round(s.phN,1)+" hours and "+money(s.costN)+".";
+  line.textContent=txt;
+}
+
+/* ---------- analysis ---------- */
+function renderStats(){
+  var r=raciStats(), m=meetStats(), c=$("#cards");
+  TMW.clear(c);
+  function card(n,k,tone){
+    var d=el("div","card"); if(tone) d.setAttribute("data-tone",tone);
+    d.appendChild(el("span","n",n)); d.appendChild(el("span","k",k)); c.appendChild(d);
+  }
+  card(r.tasks?String(r.flagged):"—","tasks with a role problem", r.tasks ? (r.flagged?"warn":"good") : null);
+  var mf=msgFlags();
+  var bad=mf.filter(function(f){ return f.c==="bad"||f.c==="warn"; }).length;
+  card(String(bad),"gaps in the blocker message", bad?"warn":"good");
+  card(round(m.ph,1)+" h","person-hours per meeting", m.ph?null:null);
+  card(money(m.costN),"cost of that meeting over the term", m.costN?"warn":null);
+
+  var adv=$("#advice"); TMW.clear(adv);
+  var out=[];
+
+  /* --- Part 1 checks --- */
+  if(r.people && r.tasks){
+    if(r.noA.length) out.push("No one is Accountable on "+TMW.plural(r.noA.length,"task")+": "+r.noA.join("; ")+
+      ". Nobody is answerable, so it will not happen — or it will happen twice, badly, in the last week.");
+    if(r.multiA.length) out.push(TMW.plural(r.multiA.length,"task")+(r.multiA.length===1?" has":" have")+" more than one Accountable person: "+r.multiA.join("; ")+
+      ". Two accountable people is the same as none. Each of them will assume the other has it, and both will be surprised.");
+    if(r.noR.length) out.push("Nobody is Responsible on "+TMW.plural(r.noR.length,"task")+": "+r.noR.join("; ")+
+      ". Someone has to actually do the work. An A with no R is a person waiting to be disappointed.");
+    if(r.allC.length) out.push("Nearly everyone is Consulted on "+TMW.plural(r.allC.length,"task")+": "+r.allC.join("; ")+
+      ". This is how a three-person decision becomes a five-person meeting. Consulted means you owe them input before the work; ask whether Informed would do.");
+
+    r.persons.forEach(function(p){
+      if(r.tasks>=3 && p.A===r.tasks && r.people>=2)
+        out.push(p.name+" is Accountable for every single task. That is not a plan, it is one person carrying the project with three spectators. If that is really the arrangement, say so out loud; if it is not, move some A's.");
+      else if(r.tasks>=3 && r.people>=2 && p.share>0.6)
+        out.push(p.name+" is Responsible on "+p.R+" of "+r.tasks+" tasks — "+Math.round(p.share*100)+
+          "% of the work. That is a single point of failure with a name. When they get sick or a course blows up, the project stops.");
+      if(r.tasks>=3 && p.R===0 && p.A===0)
+        out.push(p.name+" is neither Responsible nor Accountable for anything. Either they are carrying work the grid does not name, or they are a passenger. Both are worth saying out loud now rather than in the peer evaluation.");
+    });
+    if(!r.flagged && r.tasks>=3)
+      out.push("Every task has exactly one Accountable person and someone Responsible. That is rarer than it sounds. The remaining risk is not the grid — it is whether the four of you would each describe it the same way from memory.");
+  } else if(r.people || r.tasks){
+    out.push("The grid needs both people and tasks before it can tell you anything.");
+  }
+
+  /* --- Part 2 checks --- */
+  var b=state.blocker;
+  var anyBlocker = String(b.what||"").trim() || String(b.tried||"").trim() || String(b.need||"").trim();
+  if(anyBlocker){
+    var tried=String(b.tried||"").trim();
+    if(!tried) out.push("The blocker message has nothing in “what I already tried.” That single omission turns a report into a complaint, and the reply you get will be a guess at the obvious thing you have already ruled out.");
+    else if(tried.length<20) out.push("“What I already tried” is "+tried.length+" characters. That is not enough for a reader to rule anything out, so they will start from zero and so will you.");
+    if(!String(b.who||"").trim()) out.push("The blocker message names no person. A message addressed to the whole channel is addressed to nobody in particular, and diffusion of responsibility does the rest — pick the one person most likely to know and name them.");
+    if(!String(b.by||"").trim()) out.push("The blocker message has no by-when. Requests without deadlines sit behind every request that has one. Give a real date and say what breaks if it slips.");
+    else if(!dateish(b.by)) out.push("The deadline you gave, “"+String(b.by).trim()+",” has no day or time in it. “Soon” is not a deadline anyone can schedule around.");
+    var mins=num(b.stuck,-1);
+    if(mins>=0 && mins<15) out.push("You have been stuck "+TMW.hm(mins)+". That is early. Spend a little longer writing down what you have tried — half the time that exercise unsticks you, and if it does not, you now have a much better message.");
+    else if(mins>240) out.push("You have been stuck "+TMW.hm(mins)+". That is well past the point where asking was cheap. This is the more expensive failure mode: the answer probably takes someone ninety seconds, and you have spent most of a day on it. Send the message now and set yourself a shorter limit next time.");
+    else if(mins>=30 && mins<=120) out.push("You have been stuck "+TMW.hm(mins)+" — inside the range where most teams expect you to ask. Send it.");
+  }
+
+  /* --- Part 3 checks --- */
+  if(m.ph>0){
+    if(m.effort>0 && m.phN>m.effort)
+      out.push("This meeting costs "+round(m.phN,1)+" person-hours across the term, and the work it is about is estimated at "+
+        round(m.effort,1)+" hours. The meeting is bigger than the project. Either shorten it, shrink the invite list, or move it to a written update and keep the calendar slot only for weeks when there is a decision to make.");
+    else if(m.effort>0 && m.phN>m.effort*0.5)
+      out.push("The recurring meeting costs "+round(m.phN,1)+" person-hours against "+round(m.effort,1)+
+        " hours of actual work — over half. That ratio is defensible only if the meeting is where decisions get made, not where status gets recited.");
+    if(!m.ticked)
+      out.push("None of the “the meeting is the right call” conditions are ticked. On the numbers above, this meeting is a "+
+        money(m.cost)+" status update. A written one costs the team the two minutes it takes to read, and it leaves a record.");
+    if(m.att>=6 && !state.meeting.checks[0])
+      out.push(m.att+" people is a large room for something that is not a decision. Every extra attendee adds "+
+        round(m.mins/60,1)+" person-hours and reduces the chance any individual speaks. Invite the people whose input changes the outcome; send the rest the notes.");
+    if(r.people && m.att>r.people)
+      out.push("You have "+TMW.plural(m.att,"attendee")+" on the meeting but only "+TMW.plural(r.people,"person")+
+        " on the team. If that is deliberate, fine. If the extra seats are people who could read a summary instead, they are the cheapest thing to cut.");
+  }
+
+  if(!out.length) out.push("Nothing is flagged yet. Fill in more of the three parts — the checks compare them against each other, so a half-filled toolkit has little to say.");
+
+  var ul=el("ul");
+  out.forEach(function(t){ ul.appendChild(el("li",null,t)); });
+  adv.appendChild(ul);
+}
+
+function refresh(){
+  renderMessage();
+  renderMeeting();
+  renderStats();
+  if(store) store.save();
+}
+
+/* ---------- checklist ---------- */
+function buildChecks(){
+  var host=$("#meet-checks"); TMW.clear(host);
+  CHECKS.forEach(function(txt,i){
+    var lab=el("label","check");
+    var cb=el("input"); cb.type="checkbox"; cb.id="mchk"+i;
+    cb.checked=!!state.meeting.checks[i];
+    lab.setAttribute("for",cb.id);
+    cb.addEventListener("change",function(){ state.meeting.checks[i]=this.checked; refresh(); });
+    lab.appendChild(cb); lab.appendChild(el("span",null,txt));
+    var w=el("div"); w.appendChild(lab);
+    host.appendChild(w);
+  });
+}
+
+/* ---------- example ---------- */
+function loadExample(){
+  nextId=1;
+  var names=["Maya Okonkwo","Dev Raghunathan","Priya Shah","Tomas Lindqvist"];
+  state.people=names.map(function(n){ return {id:nid("p"),name:n}; });
+  var P=state.people;
+  function task(name,r0,r1,r2,r3){
+    var t={id:nid("t"),name:name,roles:{}};
+    t.roles[P[0].id]=r0; t.roles[P[1].id]=r1; t.roles[P[2].id]=r2; t.roles[P[3].id]=r3;
+    return t;
+  }
+  state.tasks=[
+    task("Motor mount FEA and material selection","R","C","C","A"),
+    task("Firmware for the load-cell sampling loop","A","R","I","I"),
+    task("Client demo script and slides","A","C","C","C"),
+    task("Bill of materials and purchasing","A","R","A","C"),
+    task("Final report — integration chapter","R","I","C",""),
+    task("Weekly status email to the sponsor","R","I","I","A")
+  ];
+  state.blocker={
+    what:"The load-cell readings drift about 4% over a 20-minute run and I cannot tell whether it is the amplifier or the mount",
+    tried:"Swapped in the spare HX711 board and saw the same drift. Re-ran calibration twice against the 2 kg reference mass — repeatable to 0.3%, so it is not the calibration. Logged ambient temperature alongside the readings and the drift tracks temperature almost exactly, which points at the amplifier, but I cannot rule out the mount flexing as the rig warms up.",
+    need:"Fifteen minutes with the thermal chamber and a second read of the HX711 temperature-drift spec",
+    who:"Tomas",
+    unblocks:"The three baseline trials, which the Methods section and Friday's sponsor demo both depend on",
+    by:"Wednesday, before the 4pm lab slot",
+    stuck:"75"
+  };
+  state.meeting={topic:"Weekly firmware and integration sync",att:4,mins:60,rate:45,weeks:15,effort:"45",
+                 checks:[false,true,false,false]};
+  state.reflect="";
+  paint();
+  TMW.live("Example loaded: a four-person capstone team, six tasks, and a RACI grid with real problems in it.");
+}
+
+/* ---------- summary ---------- */
+function summary(){
+  var r=raciStats(), m=meetStats(), L=[];
+  function or(x){ x=String(x||"").trim(); return x || "(not answered)"; }
+  L.push("TEAM COORDINATION TOOLKIT");
+  L.push("");
+  L.push("PART 1 — RACI");
+  L.push("  Team: "+(state.people.length ? state.people.map(pname).join(", ") : "(nobody added)"));
+  if(!state.tasks.length) L.push("  (no tasks added)");
+  state.tasks.forEach(function(t){
+    L.push("  - "+tname(t));
+    state.people.forEach(function(p){
+      var role=roleOf(t,p.id);
+      L.push("      "+pname(p)+": "+(role || "-"));
+    });
+    var f=taskFlags(t).map(function(x){ return x.t; });
+    L.push("      check: "+f.join(", "));
+  });
+  L.push("");
+  L.push("  Tasks with no Accountable: "+(r.noA.length ? r.noA.join("; ") : "none"));
+  L.push("  Tasks with more than one Accountable: "+(r.multiA.length ? r.multiA.join("; ") : "none"));
+  L.push("  Tasks with no Responsible: "+(r.noR.length ? r.noR.join("; ") : "none"));
+  L.push("  Tasks where nearly everyone is Consulted: "+(r.allC.length ? r.allC.join("; ") : "none"));
+  r.persons.forEach(function(p){
+    L.push("  "+p.name+": R="+p.R+" A="+p.A+" C="+p.C+" I="+p.I);
+  });
+  L.push("");
+  L.push("PART 2 — BLOCKER MESSAGE");
+  messageText().split("\n").forEach(function(x){ L.push("  "+x); });
+  L.push("");
+  L.push("  Checks: "+msgFlags().map(function(f){ return f.t; }).join(", "));
+  L.push("");
+  L.push("PART 3 — MEETING COST");
+  L.push("  Meeting: "+or(state.meeting.topic));
+  L.push("  "+m.att+" attendees x "+m.mins+" minutes at "+money(m.rate)+"/hour");
+  L.push("  Per meeting: "+round(m.ph,1)+" person-hours, "+money(m.cost));
+  L.push("  Weekly for "+Math.round(m.weeks)+" weeks: "+round(m.phN,1)+" person-hours, "+money(m.costN));
+  L.push("  Estimated effort of the work it is about: "+(m.effort>=0 ? round(m.effort,1)+" hours" : "(not answered)"));
+  L.push("  Conditions ticked:");
+  var any=false;
+  CHECKS.forEach(function(txt,i){ if(state.meeting.checks[i]){ any=true; L.push("    - "+txt); } });
+  if(!any) L.push("    (none)");
+  L.push("");
+  L.push("WHAT THE THREE PARTS SAY TOGETHER");
+  TMW.$$("#advice li").forEach(function(li){ L.push("  - "+li.textContent.trim()); });
+  L.push("");
+  L.push("REFLECTION");
+  L.push("  What the team does when someone is stuck, and whether anyone agreed to it:");
+  L.push("  "+or(state.reflect));
+  return L.join("\n");
+}
+
+/* ---------- boot ---------- */
+function paint(){
+  $("#b-what").value=state.blocker.what;
+  $("#b-tried").value=state.blocker.tried;
+  $("#b-need").value=state.blocker.need;
+  $("#b-who").value=state.blocker.who;
+  $("#b-unblocks").value=state.blocker.unblocks;
+  $("#b-by").value=state.blocker.by;
+  $("#b-stuck").value=state.blocker.stuck;
+  $("#m-topic").value=state.meeting.topic;
+  $("#m-att").value=state.meeting.att;
+  $("#m-min").value=state.meeting.mins;
+  $("#m-rate").value=state.meeting.rate;
+  $("#m-weeks").value=state.meeting.weeks;
+  $("#m-effort").value=state.meeting.effort;
+  $("#reflect").value=state.reflect;
+  buildChecks();
+  renderPeople(); renderTasks(); renderMatrix();
+  refresh();
+}
+function applyState(o){
+  var f=fresh();
+  o=o||{};
+  state.people=Array.isArray(o.people)?o.people:f.people;
+  state.tasks=Array.isArray(o.tasks)?o.tasks:f.tasks;
+  state.blocker={};
+  ["what","tried","need","who","unblocks","by","stuck"].forEach(function(k){
+    state.blocker[k]=(o.blocker && o.blocker[k]!==undefined) ? String(o.blocker[k]) : "";
+  });
+  var mo=o.meeting||{};
+  state.meeting={
+    topic:mo.topic||"",
+    att:mo.att===undefined?5:mo.att,
+    mins:mo.mins===undefined?60:mo.mins,
+    rate:mo.rate===undefined?45:mo.rate,
+    weeks:mo.weeks===undefined?15:mo.weeks,
+    effort:mo.effort===undefined?"":mo.effort,
+    checks:[0,1,2,3].map(function(i){ return !!(mo.checks && mo.checks[i]); })
+  };
+  state.reflect=o.reflect||"";
+  var max=0;
+  state.people.concat(state.tasks).forEach(function(x){
+    if(!x.roles && x.id && x.id.charAt(0)==="t") x.roles={};
+    var n=parseInt(String(x.id).replace(/\D/g,""),10);
+    if(!isNaN(n) && n>max) max=n;
+  });
+  nextId=max+1;
+  paint();
+}
+
+store=TMW.wire({
+  key:"tmw.teamcoord.v1",
+  filename:"team-coordination.json",
+  tool:"team-coordination",
+  resetPrompt:"Clear the RACI grid, the blocker message and the meeting numbers? This cannot be undone.",
+  getState:function(){ return state; },
+  setState:applyState,
+  resetState:function(){ applyState(fresh()); TMW.live("Everything cleared."); },
+  summary:summary,
+  afterLoad:function(){
+    var r=raciStats();
+    TMW.live("Save file loaded. "+TMW.plural(r.people,"team member")+", "+TMW.plural(r.tasks,"task")+", "+r.flagged+" flagged.");
+  }
+});
+
+function bindText(sel,setter){
+  $(sel).addEventListener("input",function(){ setter(this.value); refresh(); });
+}
+bindText("#b-what",function(v){ state.blocker.what=v; });
+bindText("#b-tried",function(v){ state.blocker.tried=v; });
+bindText("#b-need",function(v){ state.blocker.need=v; });
+bindText("#b-who",function(v){ state.blocker.who=v; });
+bindText("#b-unblocks",function(v){ state.blocker.unblocks=v; });
+bindText("#b-by",function(v){ state.blocker.by=v; });
+bindText("#b-stuck",function(v){ state.blocker.stuck=v; });
+bindText("#m-topic",function(v){ state.meeting.topic=v; });
+bindText("#m-att",function(v){ state.meeting.att=v; });
+bindText("#m-min",function(v){ state.meeting.mins=v; });
+bindText("#m-rate",function(v){ state.meeting.rate=v; });
+bindText("#m-weeks",function(v){ state.meeting.weeks=v; });
+bindText("#m-effort",function(v){ state.meeting.effort=v; });
+$("#reflect").addEventListener("input",function(){ state.reflect=this.value; if(store) store.save(); });
+
+$("#btn-add-person").addEventListener("click",function(){
+  state.people.push({id:nid("p"),name:""});
+  renderPeople(); renderMatrix(); refresh();
+  var rows=TMW.$$("#people .editor-row input");
+  if(rows.length) rows[rows.length-1].focus();
+  TMW.live("Team member added. Type their name.");
+});
+$("#btn-add-task").addEventListener("click",function(){
+  state.tasks.push({id:nid("t"),name:"",roles:{}});
+  renderTasks(); renderMatrix(); refresh();
+  var rows=TMW.$$("#tasks .editor-row input");
+  if(rows.length) rows[rows.length-1].focus();
+  TMW.live("Task added. Name it after the finished thing.");
+});
+$("#btn-copy-msg").addEventListener("click",function(){
+  TMW.copy(messageText());
+  TMW.live("Blocker message copied.");
+});
+$("#btn-example").addEventListener("click",function(){
+  var has=state.people.length || state.tasks.length || String(state.blocker.what||"").trim() || state.reflect;
+  if(has && !window.confirm("Replace what you have with the worked example?")) return;
+  loadExample();
+});
+
+if(!store.restore()){ applyState(state); }
+})();
+</script>
+</body>
+</html>

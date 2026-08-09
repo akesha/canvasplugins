@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint Board — Time Management Module</title>
+<style>
+:root{
+  --ink:#16181d;--ink-soft:#3d424d;--line:#8b909b;--line-soft:#c9cdd6;
+  --bg:#fff;--bg-soft:#f4f5f8;--focus:#0b3d91;--accent:#0b3d91;
+  --good:#1f5e46;--warnc:#8a5200;--bad:#8c1c2b;--info:#1b4f8c;
+  --good-bg:#e7f4ea;--warn-bg:#fdf3e0;--bad-bg:#fbe9eb;--info-bg:#e8eefb;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:1rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .35rem}
+h2{font-size:1.2rem;margin:2rem 0 .5rem;padding-bottom:.3rem;border-bottom:2px solid var(--line-soft)}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+p{margin:.5rem 0}
+a{color:var(--accent)}
+code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+  background:var(--bg-soft);padding:.05em .35em;border-radius:3px;border:1px solid var(--line-soft)}
+.lede{color:var(--ink-soft);max-width:70ch;margin-bottom:1rem}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--accent);padding:.6rem 1rem;z-index:100;border:2px solid var(--accent)}
+.skip:focus{left:.5rem;top:.5rem}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:3px}
+
+details.help,details.panel{border:1px solid var(--line-soft);border-radius:8px;padding:.25rem .75rem;background:var(--bg-soft);margin:1rem 0}
+details.help summary,details.panel summary{cursor:pointer;font-weight:600;padding:.55rem 0;min-height:24px}
+details.help ul,details.help ol,details.panel ul,details.panel ol{margin:.25rem 0 .75rem;padding-left:1.3rem}
+details.help li,details.panel li{margin:.35rem 0}
+details.panel{background:var(--info-bg);border-color:var(--info)}
+details.panel table{width:100%;border-collapse:collapse;margin:.5rem 0 .75rem;font-size:.9rem;background:#fff}
+details.panel th,details.panel td{border:1px solid var(--line-soft);padding:.35rem .5rem;text-align:left}
+details.panel thead th{background:var(--bg-soft)}
+
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 1rem;padding:.5rem 1rem 1rem}
+legend{font-weight:700;padding:0 .4rem}
+.field{display:flex;flex-direction:column;gap:.25rem;margin:.5rem 0}
+.field label,label.lbl{font-weight:600;font-size:.95rem}
+.row{display:flex;flex-wrap:wrap;gap:.9rem;align-items:flex-end}
+input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{
+  font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);
+  border-radius:6px;padding:.45rem .55rem;min-height:44px;max-width:100%}
+input[type=number]{width:7rem}
+textarea{min-height:5rem;width:100%;resize:vertical}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;flex:0 0 24px;margin:0;cursor:pointer}
+.hint{font-size:.85rem;color:var(--ink-soft)}
+.check{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;font-weight:600;font-size:.92rem;cursor:pointer}
+
+.btn{font:inherit;font-weight:600;cursor:pointer;min-height:44px;padding:.5rem 1rem;
+  border:2px solid var(--accent);border-radius:8px;background:#fff;color:var(--accent)}
+.btn:hover{background:var(--info-bg)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#092e6d}
+.btn-quiet{border-color:var(--line);color:var(--ink)}
+.btn-quiet:hover{background:var(--bg-soft)}
+.btn-sm{min-height:32px;min-width:32px;padding:.2rem .55rem;font-size:.85rem}
+.btn-danger{border-color:var(--bad);color:var(--bad)}
+.btn-danger:hover{background:var(--bad-bg)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+
+table.data{border-collapse:collapse;width:100%;font-size:.95rem;background:#fff}
+table.data caption{text-align:left;padding:.4rem 0;font-weight:600;color:var(--ink-soft);font-size:.9rem}
+table.data th,table.data td{border:1px solid var(--line-soft);padding:.4rem .55rem;text-align:left;vertical-align:middle}
+table.data thead th{background:var(--bg-soft)}
+table.data td.num,table.data th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.data tr.sum td,table.data tr.sum th{font-weight:700;background:var(--bg-soft)}
+.tscroll{overflow-x:auto;border:1px solid var(--line-soft);border-radius:8px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem;margin:.75rem 0}
+.card{border:1px solid var(--line-soft);border-radius:8px;padding:.6rem .8rem;background:var(--bg-soft)}
+.card .n{font-size:1.5rem;font-weight:800;display:block;line-height:1.2}
+.card .k{font-size:.85rem;color:var(--ink-soft)}
+.card[data-tone=good]{border-color:var(--good);background:var(--good-bg)}
+.card[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.card[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+
+.advice{border:2px solid var(--line-soft);border-radius:8px;padding:.75rem 1rem;background:#fff}
+.advice ul{margin:.4rem 0 0;padding-left:1.2rem}
+.advice li{margin:.4rem 0}
+.advice li.warn::marker{content:"! "}
+.tag{display:inline-block;font-size:.75rem;font-weight:800;padding:.1rem .45rem;border-radius:4px;
+  border:1px solid rgba(0,0,0,.35);color:#fff;white-space:nowrap;vertical-align:1px}
+.tag-good{background:var(--good)} .tag-warn{background:var(--warnc)}
+.tag-bad{background:var(--bad)} .tag-info{background:var(--info)} .tag-grey{background:#4a4f5a}
+
+.status{margin:1rem 0;padding:.65rem .85rem;border-radius:8px;border:2px solid var(--line-soft);
+  background:var(--bg-soft);font-size:.95rem;min-height:24px}
+.status[data-tone=ok]{border-color:var(--good);background:var(--good-bg)}
+.status[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.status[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.bar-track{background:var(--bg-soft);border:1px solid var(--line-soft);border-radius:5px;height:14px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent)}
+.minibar{display:block;height:9px;border-radius:5px;background:var(--accent);min-width:2px;margin-top:3px}
+
+footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--line-soft);font-size:.85rem;color:var(--ink-soft)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  @page{margin:14mm}
+  body{padding:0;font-size:11px}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .noprint,details.help,details.panel,.actions,.status,.btn,.skip{display:none!important}
+  .lede{font-size:10px}
+  h2{page-break-after:avoid;margin:.8rem 0 .3rem}
+  .tscroll{overflow:visible;border:0}
+  table.data{page-break-inside:auto}
+  table.data tr{page-break-inside:avoid}
+  table.data th,table.data td{padding:.15rem .35rem}
+  input[type=text],input[type=number],input[type=date],select{border:0;padding:0;min-height:0;
+    -webkit-appearance:none;appearance:none}
+  textarea{border:1px solid #999;min-height:3rem}
+  .card{page-break-inside:avoid}
+  ::placeholder{color:transparent!important}
+}
+
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:.75rem;align-items:start}
+.col{border:1px solid var(--line-soft);border-radius:8px;background:var(--bg-soft);padding:.5rem}
+.col h3{margin:0 0 .1rem;font-size:.95rem;display:flex;justify-content:space-between;gap:.4rem;align-items:baseline}
+.col h3 .cnt{font-size:.8rem;font-weight:700;color:var(--ink-soft);white-space:nowrap}
+.col .colsub{margin:0 0 .5rem;font-size:.75rem;color:var(--ink-soft)}
+.col[data-s=blocked]{background:var(--warn-bg);border-color:var(--warnc)}
+.col[data-s=done]{background:var(--good-bg);border-color:var(--good)}
+.col ul{list-style:none;margin:0;padding:0;min-height:2rem}
+.col li{margin:0 0 .45rem}
+.ticket{border:1px solid var(--line-soft);border-radius:6px;background:#fff;padding:.4rem .5rem}
+.ticket .k{font-size:.7rem;font-weight:800;color:var(--ink-soft);letter-spacing:.03em}
+.ticket .t{font-size:.88rem;font-weight:600;margin:.1rem 0 .25rem;line-height:1.3}
+.ticket .meta{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;font-size:.75rem;color:var(--ink-soft)}
+.ticket select{min-height:32px;padding:.15rem .3rem;font-size:.8rem;width:100%;margin-top:.35rem}
+.ticket input[type=text]{min-height:32px;padding:.15rem .3rem;font-size:.8rem;width:100%;margin-top:.3rem}
+.ticket .btn-sm{margin-top:.3rem}
+.pts{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;
+  border-radius:10px;background:var(--ink);color:#fff;font-size:.72rem;font-weight:800;padding:0 .3rem}
+.chart{display:flex;align-items:flex-end;gap:4px;height:130px;border-bottom:2px solid var(--line);
+  border-left:2px solid var(--line);padding:0 3px;background:var(--bg-soft);margin-top:.5rem}
+.chart .cb{flex:1;min-width:12px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.chart .cb i{display:block;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px}
+.chart .cb i.ideal{background:transparent;border-top:2px dashed var(--ink-soft);min-height:0;height:0}
+.chart-x{display:flex;gap:4px;padding:.25rem 3px 0;font-size:.7rem;color:var(--ink-soft)}
+.chart-x span{flex:1;min-width:12px;text-align:center}
+@media print{ .board{grid-template-columns:repeat(5,1fr)} .ticket select,.ticket .btn-sm{display:none!important} }
+</style>
+</head>
+<body>
+<a class="skip" href="#main-work">Skip to the board</a>
+<div class="wrap">
+
+<header>
+  <h1>Sprint Board</h1>
+  <p class="lede">A working board with the vocabulary you will hear on your first engineering team. The columns are not the lesson — the lesson is what the board makes visible: how much you committed to, what is actually moving, and what has been stuck for three days while nobody said anything.</p>
+</header>
+
+<details class="help">
+  <summary>How to use this tool</summary>
+  <ol>
+    <li>Set up the sprint: a name, a start date, a length, and a <strong>capacity</strong> in points — how much your team believes it can finish. If you have no history, guess, then correct it next sprint from what you actually finished.</li>
+    <li>Add work items to the <strong>Backlog</strong>. Give each one a size in points.</li>
+    <li>Pull items into <strong>To Do</strong> until you reach capacity. Stop there. That decision is the sprint commitment.</li>
+    <li>Move items with the status dropdown on each card. When something is blocked, say what is blocking it — a blocker with no reason attached cannot be helped by anyone.</li>
+    <li>Once a day, click <strong>Record end of day</strong>. Those snapshots build the burndown, which is the only chart that tells you whether you are going to make it.</li>
+  </ol>
+  <p><strong>On story points:</strong> they measure relative size, not hours. A 2 is roughly twice a 1. The sequence skips numbers on purpose — the difference between 8 and 13 is real, the difference between 8 and 9 is imaginary precision. Anything you would call a 13 is usually a story you have not broken down yet.</p>
+</details>
+
+<details class="panel">
+  <summary>How this maps to Jira and similar trackers</summary>
+  <table>
+    <caption class="visually-hidden">Mapping between this board and common tracker vocabulary</caption>
+    <thead><tr><th scope="col">Here</th><th scope="col">Jira</th><th scope="col">What it means in a standup</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Work item</th><td>Issue (Story, Task, Bug, Sub-task)</td><td>"Who's on ENG-214?"</td></tr>
+      <tr><th scope="row">Points</th><td>Story Points</td><td>"That's not a 3, that's an 8"</td></tr>
+      <tr><th scope="row">Columns</th><td>Board columns / workflow statuses</td><td>"Is that in review or done-done?"</td></tr>
+      <tr><th scope="row">Blocked</th><td>Flagged issue, or "is blocked by" link</td><td>"I'm blocked on the vendor spec"</td></tr>
+      <tr><th scope="row">Capacity</th><td>Sprint commitment, informed by velocity</td><td>"We can't take that on this sprint"</td></tr>
+      <tr><th scope="row">Snapshots</th><td>Burndown chart</td><td>"The burndown's flat — what's actually done?"</td></tr>
+      <tr><th scope="row">In Progress count</th><td>WIP limit (kanban)</td><td>"You've got four things open"</td></tr>
+    </tbody>
+  </table>
+  <p>Two honest caveats. First, teams disagree bitterly about almost all of this — whether to estimate at all, whether burndowns help, whether standups are worth the interruption. Walking in with strong opinions about someone else's process is a bad first move; understanding the vocabulary so you can follow the argument is a good one. Second, velocity gets misused as a productivity metric by managers who should know better, which is why some engineers react badly to being asked about points.</p>
+</details>
+
+<main id="main-work">
+
+<fieldset>
+  <legend>Sprint setup</legend>
+  <div class="row">
+    <div class="field"><label for="s-name">Sprint name</label>
+      <input type="text" id="s-name" maxlength="60" placeholder="e.g. Capstone Sprint 3"></div>
+    <div class="field"><label for="s-start">Start date</label><input type="date" id="s-start"></div>
+    <div class="field"><label for="s-days">Length (working days)</label>
+      <input type="number" id="s-days" min="1" max="30" step="1" value="10"></div>
+    <div class="field"><label for="s-cap">Capacity (points)</label>
+      <input type="number" id="s-cap" min="1" max="200" step="1" value="20"></div>
+    <div class="field"><label for="s-wip">WIP limit per person</label>
+      <input type="number" id="s-wip" min="1" max="10" step="1" value="2"></div>
+  </div>
+</fieldset>
+
+<section aria-labelledby="add-h" class="noprint">
+  <h2 id="add-h">Add work</h2>
+  <fieldset>
+    <legend>New work item</legend>
+    <div class="row">
+      <div class="field" style="flex:1 1 20rem"><label for="i-title">Title</label>
+        <input type="text" id="i-title" maxlength="90" placeholder="e.g. Calibrate the load cell against known masses"></div>
+      <div class="field"><label for="i-type">Type</label><select id="i-type"></select></div>
+      <div class="field"><label for="i-pts">Points</label><select id="i-pts"></select></div>
+      <div class="field"><label for="i-who">Assignee</label>
+        <input type="text" id="i-who" maxlength="30" placeholder="unassigned"></div>
+      <div class="field"><label for="i-added" class="lbl">Added mid-sprint</label>
+        <span class="check"><input type="checkbox" id="i-added"> <span>yes</span></span></div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="btn-add">Add to backlog</button>
+      <button type="button" class="btn btn-quiet" id="btn-example">Load an example</button>
+    </div>
+  </fieldset>
+  <p class="status" id="live" role="status" aria-live="polite">Board is empty.</p>
+</section>
+
+<section aria-labelledby="board-h">
+  <h2 id="board-h">The board</h2>
+  <div class="board" id="board"></div>
+</section>
+
+<section aria-labelledby="burn-h">
+  <h2 id="burn-h">Burndown</h2>
+  <p class="hint">Record the remaining points at the end of each working day. A burndown you update once, at the end, is a drawing, not a chart.</p>
+  <div class="actions">
+    <button type="button" class="btn" id="btn-snap">Record end of day</button>
+    <button type="button" class="btn btn-quiet" id="btn-unsnap">Undo last snapshot</button>
+  </div>
+  <div class="chart" id="chart" aria-hidden="true"></div>
+  <div class="chart-x" id="chart-x" aria-hidden="true"></div>
+  <table class="data" id="burn-table" style="margin-top:.75rem">
+    <caption>Remaining points at the end of each day, against the straight-line ideal.</caption>
+    <thead><tr><th scope="col">Day</th><th scope="col" class="num">Remaining</th>
+      <th scope="col" class="num">Ideal</th><th scope="col">Standing</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<section aria-labelledby="stats-h">
+  <h2 id="stats-h">What the board says</h2>
+  <div class="cards" id="cards"></div>
+  <div class="advice" id="advice"><p>Add some work and observations will appear here.</p></div>
+</section>
+
+<section aria-labelledby="ref-h">
+  <h2 id="ref-h">Reflect</h2>
+  <div class="field">
+    <label for="q1">If this sprint ends and one item does not get finished, which one should it be — and who else needs to know that now rather than on the last day?</label>
+    <textarea id="q1"></textarea>
+  </div>
+</section>
+
+<section aria-labelledby="save-h" class="noprint">
+  <h2 id="save-h">Keep your work</h2>
+  <p>This tool remembers your work in this browser on this device. Nothing is sent anywhere.</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="btn-print">Print / Save as PDF</button>
+    <button type="button" class="btn" id="btn-copy">Copy summary to clipboard</button>
+    <button type="button" class="btn" id="btn-save">Download save file</button>
+    <button type="button" class="btn" id="btn-load">Open save file</button>
+    <button type="button" class="btn btn-quiet" id="btn-reset">Clear everything</button>
+    <input type="file" id="file-input" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true">
+  </div>
+  <p class="status" id="save-status" role="status" aria-live="polite">Autosave is on.</p>
+</section>
+
+</main>
+<footer><p>Sprint Board — Time Management module. Built to WCAG 2.2 AA. All work stays on your own device.</p></footer>
+</div>
+
+<script>
+/* Shared kit for the Time Management interactive tools.
+   Exposes window.TMW. Every tool supplies its own state shape and summary text. */
+var TMW = (function(){
+"use strict";
+
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+
+var storageOK = (function(){
+  try{ window.localStorage.setItem("__tmw","1"); window.localStorage.removeItem("__tmw"); return true; }
+  catch(e){ return false; }
+})();
+
+function el(tag,cls,text){
+  var n=document.createElement(tag);
+  if(cls) n.className=cls;
+  if(text!==undefined && text!==null) n.textContent=String(text);
+  return n;
+}
+function clear(node){ while(node && node.firstChild) node.removeChild(node.firstChild); }
+
+/* ---- announcements ---- */
+var liveTimer=null;
+function live(msg){
+  var node=$("#live"); if(!node) return;
+  clearTimeout(liveTimer);
+  liveTimer=setTimeout(function(){ node.textContent=msg; },180);
+}
+function status(msg,tone){
+  var node=$("#save-status"); if(!node) return;
+  node.textContent=msg;
+  if(tone) node.setAttribute("data-tone",tone); else node.removeAttribute("data-tone");
+}
+
+/* ---- files ---- */
+function download(name,text,type){
+  var blob=new Blob([text],{type:type||"application/json"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); },2000);
+}
+function copy(text){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.setAttribute("readonly","");
+    ta.style.position="fixed"; ta.style.top="-1000px";
+    document.body.appendChild(ta); ta.select();
+    var ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+    status(ok ? "Summary copied. Paste it into your Canvas submission."
+              : "This browser blocked copying. Use Download save file instead.", ok?"ok":"warn");
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){
+      status("Summary copied. Paste it into your Canvas submission.","ok");
+    }, fallback);
+  } else { fallback(); }
+}
+
+/* ---- numbers ---- */
+function num(v,d){ var n=parseFloat(v); return isNaN(n) ? (d===undefined?0:d) : n; }
+function round(n,p){ var f=Math.pow(10,p===undefined?1:p); return Math.round(n*f)/f; }
+function plural(n,one,many){ return n+" "+(n===1?one:(many||one+"s")); }
+function vb(n,sing,plur){ return n===1?sing:plur; }
+function pad(n){ return (n<10?"0":"")+n; }
+function hm(mins){
+  mins=Math.round(mins);
+  var h=Math.floor(mins/60), m=mins%60;
+  return h ? h+"h "+pad(m)+"m" : m+"m";
+}
+function today(){
+  var d=new Date();
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function parseDate(s){
+  if(!s) return null;
+  var p=String(s).split("-");
+  if(p.length!==3) return null;
+  var d=new Date(+p[0], +p[1]-1, +p[2]);
+  return isNaN(d.getTime()) ? null : d;
+}
+function fmtDate(d){
+  if(!d) return "";
+  var days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  return days[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate();
+}
+function addDays(d,n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+
+/* ---- vague language detection, shared by several tools ---- */
+/* Words that are vague wherever they appear — used for goal statements. */
+var VAGUE_ANY=["better","more","improve","improved","some","stuff","things","various",
+  "asap","soon","a lot","effectively","efficiently","successfully","properly","regularly","consistently"];
+/* Openers that make a TASK name vague. Only checked at the start of a title, because
+   word sense matters: "review the draft" is vague, "the review panel" is not. */
+var VAGUE_LEAD=["work on","working on","look into","looking into","deal with","figure out",
+  "get started on","start on","think about","touch base on","dig into","flesh out","follow up on",
+  "understand","learn about","learn","familiarize","explore","research","review","study",
+  "continue","finish up","do","handle","address","prepare","organize","plan","discuss","consider"];
+
+function vagueWords(text){
+  var t=" "+String(text||"").toLowerCase().replace(/[^\w\s]/g," ")+" ";
+  var hits=[];
+  VAGUE_ANY.forEach(function(w){ if(t.indexOf(" "+w+" ")>-1) hits.push(w); });
+  return hits;
+}
+function vagueLead(text){
+  var t=String(text||"").toLowerCase().replace(/^\s+/,"");
+  var best=null;
+  VAGUE_LEAD.forEach(function(w){
+    if(t.indexOf(w)===0){
+      var after=t.charAt(w.length);
+      if(after==="" || after===" "){ if(!best || w.length>best.length) best=w; }
+    }
+  });
+  return best;
+}
+function hasNumber(text){ return /\d/.test(String(text||"")); }
+
+/* ---- export wiring ----
+   opts: {key, filename, tool, getState, setState, resetState, summary, afterLoad}
+*/
+function wire(opts){
+  var K=opts.key;
+
+  function save(){
+    if(!storageOK) return;
+    try{ localStorage.setItem(K, JSON.stringify(opts.getState())); }catch(e){}
+  }
+  function restore(){
+    if(!storageOK) return false;
+    try{
+      var raw=localStorage.getItem(K);
+      if(!raw) return false;
+      var o=JSON.parse(raw);
+      if(!o) return false;
+      opts.setState(o);
+      return true;
+    }catch(e){ return false; }
+  }
+
+  var printBtn=$("#btn-print"), copyBtn=$("#btn-copy"), saveBtn=$("#btn-save"),
+      loadBtn=$("#btn-load"), fileIn=$("#file-input"), resetBtn=$("#btn-reset");
+
+  if(printBtn) printBtn.addEventListener("click", function(){ window.print(); });
+  if(copyBtn)  copyBtn.addEventListener("click", function(){ copy(opts.summary()); });
+  if(saveBtn)  saveBtn.addEventListener("click", function(){
+    download(opts.filename, JSON.stringify({tool:opts.tool,version:1,data:opts.getState()},null,2));
+    status("Save file downloaded. Keep it somewhere you will find it again.","ok");
+  });
+  if(loadBtn && fileIn){
+    loadBtn.addEventListener("click", function(){ fileIn.click(); });
+    fileIn.addEventListener("change", function(){
+      var f=this.files && this.files[0];
+      this.value="";
+      if(!f) return;
+      var fr=new FileReader();
+      fr.onload=function(){
+        try{
+          var o=JSON.parse(fr.result);
+          var d=(o && o.data) ? o.data : o;
+          if(!d || typeof d!=="object") throw new Error("bad");
+          opts.setState(d);
+          save();
+          status("Save file loaded.","ok");
+          if(opts.afterLoad) opts.afterLoad();
+        }catch(e){
+          status("That file could not be read. Choose the .json file this tool created.","warn");
+        }
+      };
+      fr.readAsText(f);
+    });
+  }
+  if(resetBtn) resetBtn.addEventListener("click", function(){
+    if(!window.confirm(opts.resetPrompt || "Clear everything in this tool? This cannot be undone.")) return;
+    opts.resetState();
+    save();
+    status("Everything cleared.","ok");
+  });
+
+  if(!storageOK){
+    status("This page cannot store data in your browser here (common inside an LMS frame). Use Download save file before you close the page.","warn");
+  }
+
+  return { save:save, restore:restore };
+}
+
+return {
+  $:$, $$:$$, el:el, clear:clear,
+  storageOK:storageOK,
+  live:live, status:status,
+  download:download, copy:copy, wire:wire,
+  num:num, round:round, plural:plural, vb:vb, hm:hm, pad:pad,
+  today:today, parseDate:parseDate, fmtDate:fmtDate, addDays:addDays, daysBetween:daysBetween,
+  vagueWords:vagueWords, vagueLead:vagueLead, hasNumber:hasNumber
+};
+})();
+
+(function(){
+"use strict";
+var $=TMW.$, el=TMW.el, num=TMW.num, round=TMW.round;
+var COLS=[
+  {id:"backlog",   label:"Backlog",     sub:"not committed this sprint"},
+  {id:"todo",      label:"To Do",       sub:"committed, not started"},
+  {id:"inprogress",label:"In Progress", sub:"someone is actively on it"},
+  {id:"blocked",   label:"Blocked",     sub:"cannot proceed — say why"},
+  {id:"done",      label:"Done",        sub:"finished and verified"}
+];
+var TYPES=["Story","Task","Bug","Spike"];
+var PTS=[1,2,3,5,8,13];
+var nextId=1;
+var state={sprint:{name:"",start:"",days:10,cap:20,wip:2},items:[],snaps:[],q1:""};
+var store;
+
+function colLabel(id){ for(var i=0;i<COLS.length;i++) if(COLS[i].id===id) return COLS[i].label; return id; }
+function committed(){ return state.items.filter(function(i){ return i.status!=="backlog"; }); }
+function pointsOf(list){ var s=0; list.forEach(function(i){ s+=num(i.pts,0); }); return s; }
+function remaining(){ return pointsOf(committed())-pointsOf(committed().filter(function(i){return i.status==="done";})); }
+
+function render(){
+  var board=$("#board");
+  TMW.clear(board);
+  COLS.forEach(function(col){
+    var items=state.items.filter(function(i){ return i.status===col.id; });
+    var sec=el("section","col"); sec.setAttribute("data-s",col.id);
+    var hid="col-"+col.id;
+    var h=el("h3"); h.id=hid;
+    h.appendChild(el("span",null,col.label));
+    h.appendChild(el("span","cnt",items.length+" · "+pointsOf(items)+" pts"));
+    sec.appendChild(h);
+    sec.appendChild(el("p","colsub",col.sub));
+    sec.setAttribute("aria-labelledby",hid);
+    var ul=el("ul");
+    if(!items.length) ul.appendChild(el("li","hint","empty"));
+    items.forEach(function(it){
+      var li=el("li");
+      var card=el("div","ticket");
+      card.appendChild(el("div","k",it.key+" · "+it.type+(it.added?" · added mid-sprint":"")));
+      card.appendChild(el("div","t",it.title));
+      var meta=el("div","meta");
+      var p=el("span","pts",String(it.pts||"?")); meta.appendChild(p);
+      meta.appendChild(el("span",null,it.pts?"points":"no estimate"));
+      meta.appendChild(el("span",null,"· "+(it.who.trim()||"unassigned")));
+      card.appendChild(meta);
+
+      var sel=el("select");
+      sel.setAttribute("aria-label","Status of "+it.key+", "+it.title);
+      COLS.forEach(function(c){
+        var o=el("option",null,c.label); o.value=c.id;
+        if(c.id===it.status) o.selected=true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener("change",function(){
+        var from=colLabel(it.status);
+        it.status=this.value;
+        render();
+        TMW.live(it.key+" moved from "+from+" to "+colLabel(it.status)+". "+headline());
+      });
+      card.appendChild(sel);
+
+      if(it.status==="blocked"){
+        var bi=el("input"); bi.type="text"; bi.maxLength=90; bi.value=it.reason||"";
+        bi.placeholder="blocked on what, and who can unblock it";
+        bi.setAttribute("aria-label","What is blocking "+it.key);
+        bi.addEventListener("input",function(){ it.reason=this.value; refresh(); });
+        card.appendChild(bi);
+      }
+
+      var del=el("button","btn btn-sm btn-danger","Delete");
+      del.type="button";
+      del.setAttribute("aria-label","Delete "+it.key+", "+it.title);
+      del.addEventListener("click",function(){
+        var idx=state.items.indexOf(it);
+        if(idx>-1) state.items.splice(idx,1);
+        render();
+        TMW.live(it.key+" deleted. "+headline());
+      });
+      card.appendChild(del);
+
+      li.appendChild(card);
+      ul.appendChild(li);
+    });
+    sec.appendChild(ul);
+    board.appendChild(sec);
+  });
+  refresh();
+}
+
+function stats(){
+  var c=committed();
+  var done=c.filter(function(i){return i.status==="done";});
+  var wip=state.items.filter(function(i){return i.status==="inprogress";});
+  var blocked=state.items.filter(function(i){return i.status==="blocked";});
+  var byWho={};
+  wip.forEach(function(i){ var k=i.who.trim()||"unassigned"; byWho[k]=(byWho[k]||0)+1; });
+  return {
+    total:state.items.length,
+    committedPts:pointsOf(c), donePts:pointsOf(done), remainingPts:remaining(),
+    cap:num(state.sprint.cap,0),
+    wip:wip, blocked:blocked, byWho:byWho,
+    pct: pointsOf(c)>0 ? pointsOf(done)/pointsOf(c)*100 : 0,
+    noPts:state.items.filter(function(i){return !num(i.pts,0);}),
+    noWho:state.items.filter(function(i){return (i.status==="todo"||i.status==="inprogress")&&!i.who.trim();}),
+    noReason:blocked.filter(function(i){return !String(i.reason||"").trim();}),
+    added:c.filter(function(i){return i.added;}),
+    big:state.items.filter(function(i){return num(i.pts,0)>=13;})
+  };
+}
+function headline(){
+  var s=stats();
+  return s.donePts+" of "+s.committedPts+" points done, "+s.remainingPts+" remaining, "+
+    s.wip.length+" in progress, "+s.blocked.length+" blocked.";
+}
+
+function renderBurn(){
+  var s=stats(), days=num(state.sprint.days,10);
+  var tb=$("#burn-table").tBodies[0];
+  TMW.clear(tb);
+  var chart=$("#chart"), cx=$("#chart-x");
+  TMW.clear(chart); TMW.clear(cx);
+  var start=s.committedPts;
+  if(!state.snaps.length){
+    var tr0=el("tr"); var td0=el("td",null,"No snapshots yet. Record one at the end of each working day.");
+    td0.colSpan=4; tr0.appendChild(td0); tb.appendChild(tr0);
+  }
+  var maxV=Math.max(start,1);
+  state.snaps.forEach(function(sn){ if(sn.remaining>maxV) maxV=sn.remaining; });
+  state.snaps.forEach(function(sn){
+    var ideal=Math.max(0, start-(start/Math.max(1,days))*sn.day);
+    var tr=el("tr");
+    var th=el("th",null,"Day "+sn.day); th.scope="row"; tr.appendChild(th);
+    var t1=el("td",null,String(sn.remaining)); t1.className="num"; tr.appendChild(t1);
+    var t2=el("td",null,String(round(ideal,1))); t2.className="num"; tr.appendChild(t2);
+    var diff=sn.remaining-ideal;
+    var td3=el("td");
+    var tag=el("span","tag "+(diff>start*0.15?"tag-bad":(diff>0?"tag-warn":"tag-good")),
+      diff>start*0.15?"well behind":(diff>0?"behind":"on or ahead"));
+    td3.appendChild(tag);
+    td3.appendChild(document.createTextNode(" "+(diff>0?"+":"")+round(diff,1)+" pts vs ideal"));
+    tr.appendChild(td3);
+    tb.appendChild(tr);
+
+    var cb=el("div","cb");
+    var i=el("i"); i.style.height=(sn.remaining/maxV*100)+"%";
+    if(diff>start*0.15) i.style.background="var(--bad)";
+    else if(diff>0) i.style.background="var(--warnc)";
+    else i.style.background="var(--good)";
+    cb.appendChild(i);
+    chart.appendChild(cb);
+    cx.appendChild(el("span",null,"D"+sn.day));
+  });
+}
+
+function refresh(){
+  var s=stats(), c=$("#cards");
+  TMW.clear(c);
+  function card(n,k,tone){
+    var d=el("div","card"); if(tone) d.setAttribute("data-tone",tone);
+    d.appendChild(el("span","n",n)); d.appendChild(el("span","k",k)); c.appendChild(d);
+  }
+  card(s.committedPts+" / "+s.cap,"committed vs capacity", s.committedPts>s.cap?"bad":(s.committedPts?"good":null));
+  card(Math.round(s.pct)+"%","of committed points done");
+  card(String(s.remainingPts),"points remaining");
+  card(String(s.wip.length),"in progress", s.wip.length>3?"warn":null);
+  card(String(s.blocked.length),"blocked", s.blocked.length?"warn":"good");
+  renderBurn();
+  renderAdvice(s);
+  if(store) store.save();
+}
+
+function renderAdvice(s){
+  var adv=$("#advice"); TMW.clear(adv);
+  if(!s.total){ adv.appendChild(el("p",null,"Add some work and observations will appear here.")); return; }
+  var out=[];
+  if(s.committedPts>s.cap){
+    out.push("You have committed "+s.committedPts+" points against a capacity of "+s.cap+
+      ". Something on this board is not getting finished. Decide now which one, and tell whoever is waiting for it — the worst version of this is finding out on the last day.");
+  }
+  var over=[];
+  Object.keys(s.byWho).forEach(function(k){
+    if(s.byWho[k]>num(state.sprint.wip,2)) over.push(k+" ("+s.byWho[k]+")");
+  });
+  if(over.length){
+    out.push("Over the work-in-progress limit: "+over.join(", ")+
+      ". Two things half done is worse than one thing finished — nothing ships, and every switch costs you the time to reload the problem. Finish something before starting the next.");
+  }
+  if(s.noReason.length){
+    out.push(TMW.plural(s.noReason.length,"blocked item")+" with no reason written down. A blocker nobody can read is just a stalled ticket. Name what you are waiting on and who could unblock it.");
+  }
+  if(s.blocked.length && pointsOf(s.blocked)>=s.committedPts*0.25 && s.committedPts>0){
+    out.push(pointsOf(s.blocked)+" of your "+s.committedPts+
+      " committed points are blocked. That is not a scheduling problem, it is a dependency problem — and it will not clear itself while you wait politely.");
+  }
+  if(s.noPts.length){
+    out.push(TMW.plural(s.noPts.length,"item")+TMW.vb(s.noPts.length," has no point estimate, so it is invisible"," have no point estimate, so they are invisible")+" to capacity and to the burndown. Size them or drop them.");
+  }
+  if(s.noWho.length){
+    out.push(TMW.plural(s.noWho.length,"committed item")+TMW.vb(s.noWho.length," has"," have")+" no assignee. Work owned by everyone is owned by no one.");
+  }
+  if(s.big.length){
+    out.push(TMW.plural(s.big.length,"item")+TMW.vb(s.big.length," is"," are")+" sized 13 points. On most teams that is the signal to split rather than to start — a story you cannot finish inside a sprint cannot tell you anything useful mid-sprint either.");
+  }
+  if(s.added.length && s.committedPts>0){
+    var ap=pointsOf(s.added);
+    if(ap/s.committedPts>0.2){
+      out.push(ap+" points ("+Math.round(ap/s.committedPts*100)+"% of the sprint) were added after it started. That is scope creep with a name. Something the team originally committed to is quietly not happening — make that trade explicit rather than letting it happen by accident.");
+    }
+  }
+  if(s.committedPts>0 && s.donePts===0 && s.wip.length>=3){
+    out.push("Several things are in progress and nothing is done. That pattern usually means the items are too big to finish, not that the team is slow.");
+  }
+  if(state.snaps.length===1){
+    out.push("One snapshot is a dot, not a trend. Record one at the end of each day and the burndown starts telling you something around day three.");
+  }
+  if(state.snaps.length>=3){
+    var first=state.snaps[0].remaining, last=state.snaps[state.snaps.length-1].remaining;
+    if(last>=first*0.9){
+      out.push("The burndown is flat across "+state.snaps.length+
+        " days. Either work is not finishing, or it is finishing and nobody is moving the cards. Both are worth saying out loud at the next standup, and they need different fixes.");
+    }
+  }
+  if(!out.length) out.push("Nothing on the board is flagged: inside capacity, work-in-progress under control, everything sized and owned. Keep the snapshots going — the burndown is where the next problem will show up first.");
+  var ul=el("ul");
+  out.forEach(function(t){ ul.appendChild(el("li",null,t)); });
+  adv.appendChild(ul);
+}
+
+/* ---- example ---- */
+function loadExample(){
+  nextId=1;
+  state.sprint={name:"Capstone Sprint 3",start:TMW.today(),days:10,cap:20,wip:2};
+  var rows=[
+    ["Calibrate load cell against known masses","Task",2,"done","Maya",false,""],
+    ["Baseline trials at 10, 20, 30 N","Story",3,"done","Maya",false,""],
+    ["Sensor read loop drops samples above 1 kHz","Bug",5,"inprogress","Dev",false,""],
+    ["Post-processor unit conversion is wrong","Bug",3,"inprogress","Dev",false,""],
+    ["Mesh convergence study","Story",8,"blocked","Priya",false,""],
+    ["Methods section draft","Story",3,"todo","Tomas",false,""],
+    ["Fixture rework after the coupon slipped","Task",5,"inprogress","Priya",true,""],
+    ["Spike: can we log at 5 kHz on this board?","Spike",3,"todo","",false,""],
+    ["Results section with figures","Story",5,"backlog","",false,""],
+    ["Sponsor progress deck","Task",0,"backlog","",false,""]
+  ];
+  state.items=rows.map(function(r,i){
+    return {id:"i"+(nextId), key:"ENG-"+(200+nextId++), title:r[0], type:r[1], pts:r[2],
+            status:r[3], who:r[4], added:r[5], reason:r[6]};
+  });
+  state.snaps=[{day:1,remaining:26},{day:2,remaining:26},{day:3,remaining:24},{day:4,remaining:24}];
+  $("#s-name").value=state.sprint.name;
+  $("#s-start").value=state.sprint.start;
+  $("#s-days").value=state.sprint.days;
+  $("#s-cap").value=state.sprint.cap;
+  $("#s-wip").value=state.sprint.wip;
+  render();
+  TMW.live("Example sprint loaded. "+headline());
+}
+
+/* ---- summary ---- */
+function summary(){
+  var s=stats(), L=[];
+  L.push("SPRINT BOARD — "+(state.sprint.name||"(unnamed sprint)"));
+  L.push("Start: "+(state.sprint.start||"—")+"   Length: "+state.sprint.days+" working days   Capacity: "+state.sprint.cap+" points");
+  L.push("");
+  COLS.forEach(function(c){
+    var items=state.items.filter(function(i){return i.status===c.id;});
+    L.push(c.label.toUpperCase()+"  ("+items.length+" items, "+pointsOf(items)+" pts)");
+    if(!items.length) L.push("  (empty)");
+    items.forEach(function(it){
+      L.push("  "+it.key+" ["+it.type+"] "+(it.pts||"?")+" pts — "+it.title+
+        "  @"+(it.who.trim()||"unassigned")+(it.added?"  (added mid-sprint)":"")+
+        (it.status==="blocked"?"\n       blocked on: "+(it.reason||"(no reason given)"):""));
+    });
+    L.push("");
+  });
+  L.push("TOTALS");
+  L.push("  Committed: "+s.committedPts+" pts against capacity "+s.cap);
+  L.push("  Done: "+s.donePts+" pts ("+Math.round(s.pct)+"%)");
+  L.push("  Remaining: "+s.remainingPts+" pts");
+  L.push("  In progress: "+s.wip.length+"   Blocked: "+s.blocked.length);
+  L.push("");
+  L.push("BURNDOWN");
+  if(!state.snaps.length) L.push("  (no snapshots recorded)");
+  state.snaps.forEach(function(sn){ L.push("  Day "+sn.day+": "+sn.remaining+" pts remaining"); });
+  L.push("");
+  L.push("OBSERVATIONS");
+  TMW.$$("#advice li").forEach(function(li){ L.push("  - "+li.textContent.trim()); });
+  L.push("");
+  L.push("REFLECTION — what gets cut, and who needs to know");
+  L.push("  "+(state.q1.trim()||"(not answered)"));
+  return L.join("\n");
+}
+
+/* ---- boot ---- */
+function applyState(o){
+  state.sprint=o.sprint||{name:"",start:"",days:10,cap:20,wip:2};
+  state.items=Array.isArray(o.items)?o.items:[];
+  state.snaps=Array.isArray(o.snaps)?o.snaps:[];
+  state.q1=o.q1||"";
+  var max=0;
+  state.items.forEach(function(i){
+    var n=parseInt(String(i.id).replace(/\D/g,""),10);
+    if(!isNaN(n)&&n>max) max=n;
+    if(i.who===undefined) i.who="";
+    if(i.reason===undefined) i.reason="";
+  });
+  nextId=max+1;
+  $("#s-name").value=state.sprint.name||"";
+  $("#s-start").value=state.sprint.start||"";
+  $("#s-days").value=state.sprint.days||10;
+  $("#s-cap").value=state.sprint.cap||20;
+  $("#s-wip").value=state.sprint.wip||2;
+  $("#q1").value=state.q1;
+  render();
+}
+
+(function initSelects(){
+  var t=$("#i-type");
+  TYPES.forEach(function(x){ var o=el("option",null,x); o.value=x; t.appendChild(o); });
+  var p=$("#i-pts");
+  var o0=el("option",null,"— not sized —"); o0.value="0"; p.appendChild(o0);
+  PTS.forEach(function(x){ var o=el("option",null,String(x)); o.value=String(x); if(x===3) o.selected=true; p.appendChild(o); });
+})();
+
+store=TMW.wire({
+  key:"tmw.sprint.v1",
+  filename:"sprint-board.json",
+  tool:"sprint-board",
+  resetPrompt:"Clear the whole board, including the burndown snapshots? This cannot be undone.",
+  getState:function(){ return state; },
+  setState:applyState,
+  resetState:function(){
+    applyState({sprint:{name:"",start:"",days:10,cap:20,wip:2},items:[],snaps:[],q1:""});
+    TMW.live("Board cleared.");
+  },
+  summary:summary,
+  afterLoad:function(){ TMW.live("Save file loaded. "+headline()); }
+});
+
+["s-name","s-start","s-days","s-cap","s-wip"].forEach(function(id){
+  $("#"+id).addEventListener("input",function(){
+    var k={"s-name":"name","s-start":"start","s-days":"days","s-cap":"cap","s-wip":"wip"}[id];
+    state.sprint[k] = (k==="name"||k==="start") ? this.value : num(this.value,0);
+    refresh();
+  });
+});
+
+function addItem(){
+  var title=$("#i-title").value.trim();
+  if(!title){ TMW.live("Give the item a title before adding it."); $("#i-title").focus(); return; }
+  var key="ENG-"+(200+nextId);
+  state.items.push({id:"i"+(nextId++), key:key, title:title, type:$("#i-type").value,
+    pts:num($("#i-pts").value,0), status:"backlog", who:$("#i-who").value.trim(),
+    added:$("#i-added").checked, reason:""});
+  $("#i-title").value=""; $("#i-who").value=""; $("#i-added").checked=false;
+  render();
+  TMW.live(key+" added to the backlog. "+headline());
+  $("#i-title").focus();
+}
+$("#btn-add").addEventListener("click",addItem);
+$("#i-title").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); addItem(); } });
+$("#btn-example").addEventListener("click",function(){
+  if(state.items.length && !window.confirm("Replace the board with the example sprint?")) return;
+  loadExample();
+});
+$("#btn-snap").addEventListener("click",function(){
+  var day=state.snaps.length ? state.snaps[state.snaps.length-1].day+1 : 1;
+  if(day>num(state.sprint.days,10)){
+    TMW.live("That is past the end of the sprint. Archive it and start a new one rather than extending.");
+    return;
+  }
+  state.snaps.push({day:day,remaining:remaining()});
+  refresh();
+  TMW.live("Day "+day+" recorded: "+remaining()+" points remaining.");
+});
+$("#btn-unsnap").addEventListener("click",function(){
+  if(!state.snaps.length){ TMW.live("No snapshots to undo."); return; }
+  var s=state.snaps.pop();
+  refresh();
+  TMW.live("Removed the day "+s.day+" snapshot.");
+});
+$("#q1").addEventListener("input",function(){ state.q1=this.value; store.save(); });
+
+if(!store.restore()){ applyState(state); }
+})();
+</script>
+</body>
+</html>

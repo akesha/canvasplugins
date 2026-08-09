@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backward Deadline Planner — Time Management Module</title>
+<style>
+:root{
+  --ink:#16181d;--ink-soft:#3d424d;--line:#8b909b;--line-soft:#c9cdd6;
+  --bg:#fff;--bg-soft:#f4f5f8;--focus:#0b3d91;--accent:#0b3d91;
+  --good:#1f5e46;--warnc:#8a5200;--bad:#8c1c2b;--info:#1b4f8c;
+  --good-bg:#e7f4ea;--warn-bg:#fdf3e0;--bad-bg:#fbe9eb;--info-bg:#e8eefb;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:1rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .35rem}
+h2{font-size:1.2rem;margin:2rem 0 .5rem;padding-bottom:.3rem;border-bottom:2px solid var(--line-soft)}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+p{margin:.5rem 0}
+a{color:var(--accent)}
+code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+  background:var(--bg-soft);padding:.05em .35em;border-radius:3px;border:1px solid var(--line-soft)}
+.lede{color:var(--ink-soft);max-width:70ch;margin-bottom:1rem}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--accent);padding:.6rem 1rem;z-index:100;border:2px solid var(--accent)}
+.skip:focus{left:.5rem;top:.5rem}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:3px}
+
+details.help,details.panel{border:1px solid var(--line-soft);border-radius:8px;padding:.25rem .75rem;background:var(--bg-soft);margin:1rem 0}
+details.help summary,details.panel summary{cursor:pointer;font-weight:600;padding:.55rem 0;min-height:24px}
+details.help ul,details.help ol,details.panel ul,details.panel ol{margin:.25rem 0 .75rem;padding-left:1.3rem}
+details.help li,details.panel li{margin:.35rem 0}
+details.panel{background:var(--info-bg);border-color:var(--info)}
+details.panel table{width:100%;border-collapse:collapse;margin:.5rem 0 .75rem;font-size:.9rem;background:#fff}
+details.panel th,details.panel td{border:1px solid var(--line-soft);padding:.35rem .5rem;text-align:left}
+details.panel thead th{background:var(--bg-soft)}
+
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 1rem;padding:.5rem 1rem 1rem}
+legend{font-weight:700;padding:0 .4rem}
+.field{display:flex;flex-direction:column;gap:.25rem;margin:.5rem 0}
+.field label,label.lbl{font-weight:600;font-size:.95rem}
+.row{display:flex;flex-wrap:wrap;gap:.9rem;align-items:flex-end}
+input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{
+  font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);
+  border-radius:6px;padding:.45rem .55rem;min-height:44px;max-width:100%}
+input[type=number]{width:7rem}
+textarea{min-height:5rem;width:100%;resize:vertical}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;flex:0 0 24px;margin:0;cursor:pointer}
+.hint{font-size:.85rem;color:var(--ink-soft)}
+.check{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;font-weight:600;font-size:.92rem;cursor:pointer}
+
+.btn{font:inherit;font-weight:600;cursor:pointer;min-height:44px;padding:.5rem 1rem;
+  border:2px solid var(--accent);border-radius:8px;background:#fff;color:var(--accent)}
+.btn:hover{background:var(--info-bg)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#092e6d}
+.btn-quiet{border-color:var(--line);color:var(--ink)}
+.btn-quiet:hover{background:var(--bg-soft)}
+.btn-sm{min-height:32px;min-width:32px;padding:.2rem .55rem;font-size:.85rem}
+.btn-danger{border-color:var(--bad);color:var(--bad)}
+.btn-danger:hover{background:var(--bad-bg)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+
+table.data{border-collapse:collapse;width:100%;font-size:.95rem;background:#fff}
+table.data caption{text-align:left;padding:.4rem 0;font-weight:600;color:var(--ink-soft);font-size:.9rem}
+table.data th,table.data td{border:1px solid var(--line-soft);padding:.4rem .55rem;text-align:left;vertical-align:middle}
+table.data thead th{background:var(--bg-soft)}
+table.data td.num,table.data th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.data tr.sum td,table.data tr.sum th{font-weight:700;background:var(--bg-soft)}
+.tscroll{overflow-x:auto;border:1px solid var(--line-soft);border-radius:8px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem;margin:.75rem 0}
+.card{border:1px solid var(--line-soft);border-radius:8px;padding:.6rem .8rem;background:var(--bg-soft)}
+.card .n{font-size:1.5rem;font-weight:800;display:block;line-height:1.2}
+.card .k{font-size:.85rem;color:var(--ink-soft)}
+.card[data-tone=good]{border-color:var(--good);background:var(--good-bg)}
+.card[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.card[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+
+.advice{border:2px solid var(--line-soft);border-radius:8px;padding:.75rem 1rem;background:#fff}
+.advice ul{margin:.4rem 0 0;padding-left:1.2rem}
+.advice li{margin:.4rem 0}
+.advice li.warn::marker{content:"! "}
+.tag{display:inline-block;font-size:.75rem;font-weight:800;padding:.1rem .45rem;border-radius:4px;
+  border:1px solid rgba(0,0,0,.35);color:#fff;white-space:nowrap;vertical-align:1px}
+.tag-good{background:var(--good)} .tag-warn{background:var(--warnc)}
+.tag-bad{background:var(--bad)} .tag-info{background:var(--info)} .tag-grey{background:#4a4f5a}
+
+.status{margin:1rem 0;padding:.65rem .85rem;border-radius:8px;border:2px solid var(--line-soft);
+  background:var(--bg-soft);font-size:.95rem;min-height:24px}
+.status[data-tone=ok]{border-color:var(--good);background:var(--good-bg)}
+.status[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.status[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.bar-track{background:var(--bg-soft);border:1px solid var(--line-soft);border-radius:5px;height:14px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent)}
+.minibar{display:block;height:9px;border-radius:5px;background:var(--accent);min-width:2px;margin-top:3px}
+
+footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--line-soft);font-size:.85rem;color:var(--ink-soft)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  @page{margin:14mm}
+  body{padding:0;font-size:11px}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .noprint,details.help,details.panel,.actions,.status,.btn,.skip{display:none!important}
+  .lede{font-size:10px}
+  h2{page-break-after:avoid;margin:.8rem 0 .3rem}
+  .tscroll{overflow:visible;border:0}
+  table.data{page-break-inside:auto}
+  table.data tr{page-break-inside:avoid}
+  table.data th,table.data td{padding:.15rem .35rem}
+  input[type=text],input[type=number],input[type=date],select{border:0;padding:0;min-height:0;
+    -webkit-appearance:none;appearance:none}
+  textarea{border:1px solid #999;min-height:3rem}
+  .card{page-break-inside:avoid}
+  ::placeholder{color:transparent!important}
+}
+
+.tk{border:1px solid var(--line-soft);border-radius:8px;background:#fff;padding:.5rem .65rem;margin:0 0 .5rem}
+.tk.critical{border-color:var(--bad);border-left:6px solid var(--bad)}
+.tk-top{display:flex;flex-wrap:wrap;gap:.55rem;align-items:flex-end}
+.tk-top .field{margin:0}
+.tk-name{flex:1 1 18rem;min-width:11rem}
+.tk-days{width:8rem}
+.tk-owner{width:9rem}
+.tk-btns{display:flex;gap:.3rem;margin-left:auto}
+.deps{margin-top:.45rem;border:1px dashed var(--line-soft);border-radius:6px;padding:.2rem .6rem}
+.deps summary{font-size:.85rem;font-weight:600;cursor:pointer;padding:.35rem 0;min-height:24px}
+.deps fieldset{border:0;padding:0;margin:0 0 .5rem;display:flex;flex-wrap:wrap;gap:.5rem 1rem}
+.deps legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.gantt{overflow-x:auto;border:1px solid var(--line-soft);border-radius:8px;background:#fff;padding:.5rem}
+.grow{display:flex;align-items:center;gap:.5rem;margin:0 0 3px;min-width:640px}
+.glabel{flex:0 0 13rem;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gtrack{flex:1;position:relative;height:18px;background:var(--bg-soft);border-radius:3px}
+.gbar{position:absolute;top:2px;height:14px;border-radius:3px;background:var(--accent);min-width:3px}
+.gbar.crit{background:var(--bad)}
+.gslack{position:absolute;top:6px;height:6px;background:repeating-linear-gradient(45deg,var(--line-soft) 0 4px,transparent 4px 8px)}
+.verdict{border:3px solid var(--line);border-radius:10px;padding:.85rem 1.1rem;background:var(--bg-soft)}
+.verdict .big{font-size:1.5rem;font-weight:800;line-height:1.25;margin:0 0 .25rem}
+.verdict[data-tone=ok]{border-color:var(--good);background:var(--good-bg)}
+.verdict[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.verdict[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+@media print{ .tk-btns,.deps,.add-bar{display:none!important} .tk{page-break-inside:avoid;padding:.15rem .3rem;margin-bottom:.1rem} }
+</style>
+</head>
+<body>
+<a class="skip" href="#main-work">Skip to the task list</a>
+<div class="wrap">
+
+<header>
+  <h1>Backward Deadline Planner</h1>
+  <p class="lede">Planning forward from today tells you when you might finish. Planning backward from the deadline tells you when you have to start — which is the only one of those two numbers that can be wrong in a way that hurts.</p>
+</header>
+
+<details class="help">
+  <summary>How to use this tool</summary>
+  <ol>
+    <li>Enter the hard deadline. Not the date you would like to be done — the date something bad happens if you are not.</li>
+    <li>List the tasks with a duration in <strong>working days</strong> each. Duration is elapsed working days, not effort hours: a task that needs two hours of your time but three days of waiting for a machine is three days.</li>
+    <li>Under each task, tick what it depends on. That is what turns a list into a schedule.</li>
+    <li>Add a buffer. Ten to twenty per cent is a normal starting point; zero is a statement that nothing will go wrong.</li>
+    <li>Read the verdict. If the required start date is already behind you, the plan is not late yet — but it will be, and right now you can still do something about it.</li>
+  </ol>
+  <p><strong>Critical path</strong> is the longest dependent chain through the work. Every task on it has zero slack: delay one by a day and the whole project moves a day. Tasks off the critical path have float, which is why "I'm behind on my bit" means completely different things depending on which bit you have.</p>
+  <p>Weekends are skipped. Holidays, exam weeks and lab closures are not — subtract those yourself, or add them as a task.</p>
+</details>
+
+<details class="panel">
+  <summary>How this maps to Jira and similar trackers</summary>
+  <table>
+    <caption class="visually-hidden">Mapping between this planner and common tracker vocabulary</caption>
+    <thead><tr><th scope="col">Here</th><th scope="col">Jira / project tools</th><th scope="col">Note</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Deadline</th><td>Version / fixVersion, or a milestone</td><td>The date the outside world cares about</td></tr>
+      <tr><th scope="row">Task duration</th><td>Duration in a Gantt view (Advanced Roadmaps, MS Project)</td><td>Not the same as an effort estimate</td></tr>
+      <tr><th scope="row">Depends on</th><td>"is blocked by" issue link</td><td>The link type most teams under-use</td></tr>
+      <tr><th scope="row">Critical path</th><td>Computed in roadmap tools; absent from a plain board</td><td>A Jira board deliberately hides this</td></tr>
+      <tr><th scope="row">Slack / float</th><td>No standard field</td><td>Usually lives in someone's head, badly</td></tr>
+    </tbody>
+  </table>
+  <p>Sprint boards and critical-path planning answer different questions, which is why teams often run both. A board tells you what is moving this week. A backward plan tells you whether the whole thing lands. Agile teams sometimes treat dependency planning as a relic of waterfall — but hardware, fabrication, procurement and anything with a lead time do not care what your process is called. A part that ships in six weeks ships in six weeks.</p>
+</details>
+
+<main id="main-work">
+
+<fieldset>
+  <legend>The deadline</legend>
+  <div class="row">
+    <div class="field" style="flex:1 1 20rem">
+      <label for="proj">What has to be delivered?</label>
+      <input type="text" id="proj" maxlength="110" placeholder="e.g. Final capstone report and demo">
+    </div>
+    <div class="field"><label for="dl">Hard deadline</label><input type="date" id="dl"></div>
+    <div class="field"><label for="buf">Buffer (%)</label>
+      <input type="number" id="buf" min="0" max="100" step="5" value="15"></div>
+  </div>
+</fieldset>
+
+<section aria-labelledby="tasks-h">
+  <h2 id="tasks-h">The tasks</h2>
+  <div id="tasks"></div>
+  <div class="actions add-bar">
+    <button type="button" class="btn" id="btn-add">Add a task</button>
+    <button type="button" class="btn btn-quiet" id="btn-example">Load an example</button>
+  </div>
+  <p class="status" id="live" role="status" aria-live="polite">No tasks yet.</p>
+</section>
+
+<section aria-labelledby="verdict-h">
+  <h2 id="verdict-h">The verdict</h2>
+  <div class="verdict" id="verdict"><p class="big">Add tasks and a deadline.</p></div>
+</section>
+
+<section aria-labelledby="sched-h">
+  <h2 id="sched-h">The schedule</h2>
+  <div class="tscroll">
+    <table class="data" id="sched">
+      <caption>Latest start and finish for every task, working backwards from the deadline. Slack is how many working days a task can slip before the whole project does.</caption>
+      <thead><tr>
+        <th scope="col">Task</th><th scope="col" class="num">Days</th><th scope="col">Depends on</th>
+        <th scope="col">Start by</th><th scope="col">Finish by</th>
+        <th scope="col" class="num">Slack</th><th scope="col">Path</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <h3>Timeline</h3>
+  <div class="gantt" id="gantt" aria-hidden="true"></div>
+  <p class="hint">The bars above repeat the table visually. Solid bar is the task; the hatched extension is its slack.</p>
+</section>
+
+<section aria-labelledby="stats-h">
+  <h2 id="stats-h">What the plan says</h2>
+  <div class="cards" id="cards"></div>
+  <div class="advice" id="advice"><p>Add a few tasks and observations will appear here.</p></div>
+</section>
+
+<section aria-labelledby="ref-h">
+  <h2 id="ref-h">Reflect</h2>
+  <div class="field">
+    <label for="q1">Which task on the critical path depends on somebody who is not you — a supplier, a machine shop, a co-author, an advisor's signature? What is your plan for the week they go quiet?</label>
+    <textarea id="q1"></textarea>
+  </div>
+</section>
+
+<section aria-labelledby="save-h" class="noprint">
+  <h2 id="save-h">Keep your work</h2>
+  <p>This tool remembers your work in this browser on this device. Nothing is sent anywhere.</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="btn-print">Print / Save as PDF</button>
+    <button type="button" class="btn" id="btn-copy">Copy summary to clipboard</button>
+    <button type="button" class="btn" id="btn-save">Download save file</button>
+    <button type="button" class="btn" id="btn-load">Open save file</button>
+    <button type="button" class="btn btn-quiet" id="btn-reset">Clear everything</button>
+    <input type="file" id="file-input" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true">
+  </div>
+  <p class="status" id="save-status" role="status" aria-live="polite">Autosave is on.</p>
+</section>
+
+</main>
+<footer><p>Backward Deadline Planner — Time Management module. Built to WCAG 2.2 AA. All work stays on your own device.</p></footer>
+</div>
+
+<script>
+/* Shared kit for the Time Management interactive tools.
+   Exposes window.TMW. Every tool supplies its own state shape and summary text. */
+var TMW = (function(){
+"use strict";
+
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+
+var storageOK = (function(){
+  try{ window.localStorage.setItem("__tmw","1"); window.localStorage.removeItem("__tmw"); return true; }
+  catch(e){ return false; }
+})();
+
+function el(tag,cls,text){
+  var n=document.createElement(tag);
+  if(cls) n.className=cls;
+  if(text!==undefined && text!==null) n.textContent=String(text);
+  return n;
+}
+function clear(node){ while(node && node.firstChild) node.removeChild(node.firstChild); }
+
+/* ---- announcements ---- */
+var liveTimer=null;
+function live(msg){
+  var node=$("#live"); if(!node) return;
+  clearTimeout(liveTimer);
+  liveTimer=setTimeout(function(){ node.textContent=msg; },180);
+}
+function status(msg,tone){
+  var node=$("#save-status"); if(!node) return;
+  node.textContent=msg;
+  if(tone) node.setAttribute("data-tone",tone); else node.removeAttribute("data-tone");
+}
+
+/* ---- files ---- */
+function download(name,text,type){
+  var blob=new Blob([text],{type:type||"application/json"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); },2000);
+}
+function copy(text){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.setAttribute("readonly","");
+    ta.style.position="fixed"; ta.style.top="-1000px";
+    document.body.appendChild(ta); ta.select();
+    var ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+    status(ok ? "Summary copied. Paste it into your Canvas submission."
+              : "This browser blocked copying. Use Download save file instead.", ok?"ok":"warn");
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){
+      status("Summary copied. Paste it into your Canvas submission.","ok");
+    }, fallback);
+  } else { fallback(); }
+}
+
+/* ---- numbers ---- */
+function num(v,d){ var n=parseFloat(v); return isNaN(n) ? (d===undefined?0:d) : n; }
+function round(n,p){ var f=Math.pow(10,p===undefined?1:p); return Math.round(n*f)/f; }
+function plural(n,one,many){ return n+" "+(n===1?one:(many||one+"s")); }
+function vb(n,sing,plur){ return n===1?sing:plur; }
+function pad(n){ return (n<10?"0":"")+n; }
+function hm(mins){
+  mins=Math.round(mins);
+  var h=Math.floor(mins/60), m=mins%60;
+  return h ? h+"h "+pad(m)+"m" : m+"m";
+}
+function today(){
+  var d=new Date();
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function parseDate(s){
+  if(!s) return null;
+  var p=String(s).split("-");
+  if(p.length!==3) return null;
+  var d=new Date(+p[0], +p[1]-1, +p[2]);
+  return isNaN(d.getTime()) ? null : d;
+}
+function fmtDate(d){
+  if(!d) return "";
+  var days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  return days[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate();
+}
+function addDays(d,n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+
+/* ---- vague language detection, shared by several tools ---- */
+/* Words that are vague wherever they appear — used for goal statements. */
+var VAGUE_ANY=["better","more","improve","improved","some","stuff","things","various",
+  "asap","soon","a lot","effectively","efficiently","successfully","properly","regularly","consistently"];
+/* Openers that make a TASK name vague. Only checked at the start of a title, because
+   word sense matters: "review the draft" is vague, "the review panel" is not. */
+var VAGUE_LEAD=["work on","working on","look into","looking into","deal with","figure out",
+  "get started on","start on","think about","touch base on","dig into","flesh out","follow up on",
+  "understand","learn about","learn","familiarize","explore","research","review","study",
+  "continue","finish up","do","handle","address","prepare","organize","plan","discuss","consider"];
+
+function vagueWords(text){
+  var t=" "+String(text||"").toLowerCase().replace(/[^\w\s]/g," ")+" ";
+  var hits=[];
+  VAGUE_ANY.forEach(function(w){ if(t.indexOf(" "+w+" ")>-1) hits.push(w); });
+  return hits;
+}
+function vagueLead(text){
+  var t=String(text||"").toLowerCase().replace(/^\s+/,"");
+  var best=null;
+  VAGUE_LEAD.forEach(function(w){
+    if(t.indexOf(w)===0){
+      var after=t.charAt(w.length);
+      if(after==="" || after===" "){ if(!best || w.length>best.length) best=w; }
+    }
+  });
+  return best;
+}
+function hasNumber(text){ return /\d/.test(String(text||"")); }
+
+/* ---- export wiring ----
+   opts: {key, filename, tool, getState, setState, resetState, summary, afterLoad}
+*/
+function wire(opts){
+  var K=opts.key;
+
+  function save(){
+    if(!storageOK) return;
+    try{ localStorage.setItem(K, JSON.stringify(opts.getState())); }catch(e){}
+  }
+  function restore(){
+    if(!storageOK) return false;
+    try{
+      var raw=localStorage.getItem(K);
+      if(!raw) return false;
+      var o=JSON.parse(raw);
+      if(!o) return false;
+      opts.setState(o);
+      return true;
+    }catch(e){ return false; }
+  }
+
+  var printBtn=$("#btn-print"), copyBtn=$("#btn-copy"), saveBtn=$("#btn-save"),
+      loadBtn=$("#btn-load"), fileIn=$("#file-input"), resetBtn=$("#btn-reset");
+
+  if(printBtn) printBtn.addEventListener("click", function(){ window.print(); });
+  if(copyBtn)  copyBtn.addEventListener("click", function(){ copy(opts.summary()); });
+  if(saveBtn)  saveBtn.addEventListener("click", function(){
+    download(opts.filename, JSON.stringify({tool:opts.tool,version:1,data:opts.getState()},null,2));
+    status("Save file downloaded. Keep it somewhere you will find it again.","ok");
+  });
+  if(loadBtn && fileIn){
+    loadBtn.addEventListener("click", function(){ fileIn.click(); });
+    fileIn.addEventListener("change", function(){
+      var f=this.files && this.files[0];
+      this.value="";
+      if(!f) return;
+      var fr=new FileReader();
+      fr.onload=function(){
+        try{
+          var o=JSON.parse(fr.result);
+          var d=(o && o.data) ? o.data : o;
+          if(!d || typeof d!=="object") throw new Error("bad");
+          opts.setState(d);
+          save();
+          status("Save file loaded.","ok");
+          if(opts.afterLoad) opts.afterLoad();
+        }catch(e){
+          status("That file could not be read. Choose the .json file this tool created.","warn");
+        }
+      };
+      fr.readAsText(f);
+    });
+  }
+  if(resetBtn) resetBtn.addEventListener("click", function(){
+    if(!window.confirm(opts.resetPrompt || "Clear everything in this tool? This cannot be undone.")) return;
+    opts.resetState();
+    save();
+    status("Everything cleared.","ok");
+  });
+
+  if(!storageOK){
+    status("This page cannot store data in your browser here (common inside an LMS frame). Use Download save file before you close the page.","warn");
+  }
+
+  return { save:save, restore:restore };
+}
+
+return {
+  $:$, $$:$$, el:el, clear:clear,
+  storageOK:storageOK,
+  live:live, status:status,
+  download:download, copy:copy, wire:wire,
+  num:num, round:round, plural:plural, vb:vb, hm:hm, pad:pad,
+  today:today, parseDate:parseDate, fmtDate:fmtDate, addDays:addDays, daysBetween:daysBetween,
+  vagueWords:vagueWords, vagueLead:vagueLead, hasNumber:hasNumber
+};
+})();
+
+(function(){
+"use strict";
+var $=TMW.$, el=TMW.el, num=TMW.num, round=TMW.round;
+var nextId=1;
+var state={proj:"",dl:"",buf:15,tasks:[],q1:""};
+var store;
+
+function mk(name,days){ return {id:"k"+(nextId++), name:name||"", days:days===undefined?1:days, deps:[], owner:""}; }
+function byId(id){ for(var i=0;i<state.tasks.length;i++) if(state.tasks[i].id===id) return state.tasks[i]; return null; }
+
+/* ---- working-day date maths ---- */
+function addWork(date,n){
+  var d=new Date(date.getTime()), step=n<0?-1:1, left=Math.abs(n);
+  while(left>0){
+    d.setDate(d.getDate()+step);
+    var w=d.getDay();
+    if(w!==0 && w!==6) left--;
+  }
+  return d;
+}
+function snapToWorkday(date,dir){
+  var d=new Date(date.getTime());
+  while(d.getDay()===0 || d.getDay()===6) d.setDate(d.getDate()+(dir<0?-1:1));
+  return d;
+}
+function workDaysBetween(a,b){
+  var d=snapToWorkday(a,1), end=snapToWorkday(b,-1), n=0, guard=0;
+  if(d>end) return 0;
+  while(d<=end && guard++<4000){
+    var w=d.getDay();
+    if(w!==0&&w!==6) n++;
+    d.setDate(d.getDate()+1);
+  }
+  return n;
+}
+
+/* ---- CPM ---- */
+function schedule(){
+  var t=state.tasks;
+  var ids={}; t.forEach(function(x){ ids[x.id]=x; });
+  // clean dangling deps
+  t.forEach(function(x){ x.deps=(x.deps||[]).filter(function(d){ return ids[d] && d!==x.id; }); });
+
+  // topological order
+  var indeg={}, succ={};
+  t.forEach(function(x){ indeg[x.id]=0; succ[x.id]=[]; });
+  t.forEach(function(x){ x.deps.forEach(function(d){ indeg[x.id]++; succ[d].push(x.id); }); });
+  var q=t.filter(function(x){ return indeg[x.id]===0; }).map(function(x){ return x.id; });
+  var order=[], seen={};
+  while(q.length){
+    var id=q.shift();
+    if(seen[id]) continue;
+    seen[id]=true; order.push(id);
+    succ[id].forEach(function(s){ if(--indeg[s]===0) q.push(s); });
+  }
+  var cyclic = order.length!==t.length;
+
+  var ES={}, EF={}, LS={}, LF={};
+  if(!cyclic){
+    order.forEach(function(id){
+      var x=ids[id], es=0;
+      x.deps.forEach(function(d){ if(EF[d]>es) es=EF[d]; });
+      ES[id]=es; EF[id]=es+Math.max(0,num(x.days,0));
+    });
+    var span=0;
+    t.forEach(function(x){ if(EF[x.id]>span) span=EF[x.id]; });
+    for(var i=order.length-1;i>=0;i--){
+      var id2=order[i], lf=span;
+      succ[id2].forEach(function(s){ if(LS[s]<lf) lf=LS[s]; });
+      LF[id2]=lf; LS[id2]=lf-Math.max(0,num(ids[id2].days,0));
+    }
+    return {ok:true,cyclic:false,span:span,ES:ES,EF:EF,LS:LS,LF:LF,succ:succ,order:order};
+  }
+  return {ok:false,cyclic:true,span:0,ES:ES,EF:EF,LS:LS,LF:LF,succ:succ,order:order};
+}
+
+function plan(){
+  var s=schedule();
+  var dl=TMW.parseDate(state.dl);
+  var bufDays = Math.ceil(s.span*num(state.buf,0)/100);
+  var needed = s.span+bufDays;
+  var startBy = dl ? addWork(snapToWorkday(dl,-1), -(needed-1)) : null;
+  var bufferEnds = dl ? addWork(snapToWorkday(dl,-1), -(bufDays)) : null;
+  var todayD=TMW.parseDate(TMW.today());
+  var late=false, slackDays=null;
+  if(startBy && todayD){
+    var todayW=snapToWorkday(todayD,1);
+    late = startBy < todayW;
+    slackDays = late ? -workDaysBetween(startBy,todayW) : workDaysBetween(todayW,startBy);
+  }
+  return {s:s,dl:dl,bufDays:bufDays,needed:needed,startBy:startBy,bufferEnds:bufferEnds,
+          slackDays:slackDays,late:late,todayD:todayD};
+}
+function dateForOffset(p,off){
+  if(!p.startBy) return null;
+  return addWork(p.startBy, off);
+}
+
+/* ---- render task cards ---- */
+function renderTasks(){
+  var host=$("#tasks");
+  TMW.clear(host);
+  var p=plan();
+  if(!state.tasks.length){
+    host.appendChild(el("p","hint","No tasks yet. Add the first one, or load the example."));
+    return;
+  }
+  state.tasks.forEach(function(x,i){
+    var crit = p.s.ok && (p.s.LS[x.id]-p.s.ES[x.id])===0;
+    var card=el("div","tk"+(crit?" critical":""));
+    var top=el("div","tk-top");
+
+    var f1=el("div","field tk-name");
+    var l1=el("label",null,"Task "+(i+1)); l1.setAttribute("for","n-"+x.id);
+    var n=el("input"); n.type="text"; n.id="n-"+x.id; n.maxLength=100; n.value=x.name;
+    n.placeholder="e.g. Machine the second test coupon";
+    n.addEventListener("input",function(){ x.name=this.value; refresh(); });
+    f1.appendChild(l1); f1.appendChild(n); top.appendChild(f1);
+
+    var f2=el("div","field tk-days");
+    var l2=el("label",null,"Working days"); l2.setAttribute("for","d-"+x.id);
+    var d=el("input"); d.type="number"; d.id="d-"+x.id; d.min="0"; d.step="0.5"; d.value=x.days;
+    d.addEventListener("input",function(){ x.days=num(this.value,0); refresh(); });
+    f2.appendChild(l2); f2.appendChild(d); top.appendChild(f2);
+
+    var f3=el("div","field tk-owner");
+    var l3=el("label",null,"Who"); l3.setAttribute("for","o-"+x.id);
+    var o=el("input"); o.type="text"; o.id="o-"+x.id; o.maxLength=30; o.value=x.owner||"";
+    o.placeholder="optional";
+    o.addEventListener("input",function(){ x.owner=this.value; refresh(); });
+    f3.appendChild(l3); f3.appendChild(o); top.appendChild(f3);
+
+    var btns=el("div","tk-btns");
+    var del=el("button","btn btn-sm btn-danger","Delete"); del.type="button";
+    del.setAttribute("aria-label","Delete task: "+(x.name||"task "+(i+1)));
+    del.addEventListener("click",function(){
+      state.tasks.splice(i,1);
+      state.tasks.forEach(function(y){ y.deps=y.deps.filter(function(dd){ return dd!==x.id; }); });
+      renderTasks(); refresh();
+      TMW.live("Task deleted.");
+    });
+    btns.appendChild(del);
+    top.appendChild(btns);
+    card.appendChild(top);
+
+    var det=el("details","deps");
+    var others=state.tasks.filter(function(y){ return y.id!==x.id; });
+    var sum=el("summary", null, x.deps.length ? "Depends on "+TMW.plural(x.deps.length,"task")
+      : "Depends on nothing — starts as soon as the project starts");
+    det.appendChild(sum);
+    var fs=el("fieldset");
+    var lg=el("legend",null,"What "+(x.name||"this task")+" depends on");
+    fs.appendChild(lg);
+    if(!others.length) fs.appendChild(el("span","hint","Add another task first."));
+    others.forEach(function(y){
+      var lab=el("label","check");
+      var cb=el("input"); cb.type="checkbox";
+      cb.checked = x.deps.indexOf(y.id)>-1;
+      cb.setAttribute("aria-label",(x.name||"this task")+" depends on "+(y.name||"an unnamed task"));
+      cb.addEventListener("change",function(){
+        if(this.checked){ if(x.deps.indexOf(y.id)<0) x.deps.push(y.id); }
+        else { x.deps=x.deps.filter(function(dd){ return dd!==y.id; }); }
+        renderTasks(); refresh();
+        TMW.live((x.name||"Task")+(this.checked?" now depends on ":" no longer depends on ")+(y.name||"an unnamed task")+".");
+      });
+      lab.appendChild(cb);
+      lab.appendChild(el("span",null,y.name||"(unnamed task)"));
+      fs.appendChild(lab);
+    });
+    det.appendChild(fs);
+    card.appendChild(det);
+    host.appendChild(card);
+  });
+}
+
+/* ---- render schedule ---- */
+function refresh(){
+  var p=plan();
+  renderVerdict(p);
+  renderSched(p);
+  renderGantt(p);
+  renderStats(p);
+  if(store) store.save();
+}
+
+function renderVerdict(p){
+  var v=$("#verdict");
+  TMW.clear(v);
+  if(!state.tasks.length || !state.dl){
+    v.removeAttribute("data-tone");
+    v.appendChild(el("p","big","Add tasks and a deadline."));
+    return;
+  }
+  if(p.s.cyclic){
+    v.setAttribute("data-tone","bad");
+    v.appendChild(el("p","big","These dependencies form a loop."));
+    v.appendChild(el("p",null,"Two or more tasks each wait on the other, so nothing can start. Find the circular pair and decide which one really goes first."));
+    return;
+  }
+  var tone = p.late ? "bad" : (p.slackDays!==null && p.slackDays<=3 ? "warn" : "ok");
+  v.setAttribute("data-tone",tone);
+  v.appendChild(el("p","big","Start by "+TMW.fmtDate(p.startBy)+
+    " ("+(p.startBy.getMonth()+1)+"/"+p.startBy.getDate()+"/"+p.startBy.getFullYear()+")"));
+  var line = p.s.span+" working "+TMW.vb(p.s.span,"day","days")+" of dependent work"+
+    (p.bufDays? " plus a buffer of "+TMW.plural(p.bufDays,"working day") : " with no buffer at all")+
+    " = "+TMW.plural(p.needed,"working day")+" before the deadline.";
+  v.appendChild(el("p",null,line));
+  if(p.late){
+    v.appendChild(el("p",null,"That date has passed. You are "+TMW.plural(Math.abs(p.slackDays||0),"working day")+
+      " behind before you have started. Nothing on this page fixes that — cut scope, get help, or move the deadline, and do it while those are still options."));
+  } else if(p.slackDays!==null){
+    v.appendChild(el("p",null,"That is "+TMW.plural(p.slackDays,"working day")+" from today."+
+      (p.slackDays<=3? " Which is to say: essentially now." : "")));
+  }
+}
+
+function renderSched(p){
+  var tb=$("#sched").tBodies[0];
+  TMW.clear(tb);
+  if(!state.tasks.length || p.s.cyclic){
+    var tr0=el("tr"); var td0=el("td",null, p.s.cyclic ? "Cannot schedule while the dependencies form a loop." : "No tasks yet.");
+    td0.colSpan=7; tr0.appendChild(td0); tb.appendChild(tr0);
+    return;
+  }
+  var rows=state.tasks.slice().sort(function(a,b){ return p.s.LS[a.id]-p.s.LS[b.id]; });
+  rows.forEach(function(x){
+    var slack=p.s.LS[x.id]-p.s.ES[x.id];
+    var tr=el("tr");
+    var th=el("th",null,(x.name||"(unnamed)")+(x.owner?" — "+x.owner:"")); th.scope="row"; tr.appendChild(th);
+    var t1=el("td",null,String(round(num(x.days,0),1))); t1.className="num"; tr.appendChild(t1);
+    tr.appendChild(el("td",null, x.deps.length
+      ? x.deps.map(function(d){ var y=byId(d); return (y&&y.name)||"?"; }).join(", ") : "—"));
+    var sd=dateForOffset(p,p.s.LS[x.id]);
+    var fd=dateForOffset(p,Math.max(0,p.s.LF[x.id]-1));
+    tr.appendChild(el("td",null, sd?TMW.fmtDate(sd):"—"));
+    tr.appendChild(el("td",null, fd?TMW.fmtDate(fd):"—"));
+    var t5=el("td",null,String(round(slack,1))); t5.className="num"; tr.appendChild(t5);
+    var t6=el("td");
+    t6.appendChild(el("span","tag "+(slack===0?"tag-bad":(slack<=2?"tag-warn":"tag-good")),
+      slack===0?"critical":(slack<=2?"tight":"has float")));
+    tr.appendChild(t6);
+    tb.appendChild(tr);
+  });
+}
+
+function renderGantt(p){
+  var g=$("#gantt");
+  TMW.clear(g);
+  if(!state.tasks.length || p.s.cyclic || !p.s.span) return;
+  var total=p.s.span;
+  var rows=state.tasks.slice().sort(function(a,b){ return p.s.LS[a.id]-p.s.LS[b.id]; });
+  rows.forEach(function(x){
+    var slack=p.s.LS[x.id]-p.s.ES[x.id];
+    var row=el("div","grow");
+    row.appendChild(el("div","glabel",x.name||"(unnamed)"));
+    var track=el("div","gtrack");
+    var bar=el("div","gbar"+(slack===0?" crit":""));
+    bar.style.left=(p.s.ES[x.id]/total*100)+"%";
+    bar.style.width=Math.max(1,num(x.days,0)/total*100)+"%";
+    track.appendChild(bar);
+    if(slack>0){
+      var sl=el("div","gslack");
+      sl.style.left=(p.s.EF[x.id]/total*100)+"%";
+      sl.style.width=(slack/total*100)+"%";
+      track.appendChild(sl);
+    }
+    row.appendChild(track);
+    g.appendChild(row);
+  });
+}
+
+function renderStats(p){
+  var c=$("#cards");
+  TMW.clear(c);
+  function card(n,k,tone){
+    var d=el("div","card"); if(tone) d.setAttribute("data-tone",tone);
+    d.appendChild(el("span","n",n)); d.appendChild(el("span","k",k)); c.appendChild(d);
+  }
+  var crit = p.s.ok ? state.tasks.filter(function(x){ return p.s.LS[x.id]-p.s.ES[x.id]===0; }) : [];
+  card(String(state.tasks.length),"tasks");
+  card(p.s.ok?String(p.s.span):"—","working days of work");
+  card(String(crit.length),"on the critical path", crit.length===state.tasks.length&&state.tasks.length>2?"warn":null);
+  card(p.slackDays===null?"—":String(Math.abs(p.slackDays)),
+       p.late?"working days late already":"working days until you must start",
+       p.late?"bad":(p.slackDays!==null&&p.slackDays<=3?"warn":"good"));
+
+  var adv=$("#advice"); TMW.clear(adv);
+  if(state.tasks.length<2){ adv.appendChild(el("p",null,"Add a few tasks and observations will appear here.")); return; }
+  var out=[];
+  if(p.s.cyclic){
+    out.push("The dependency graph contains a loop, so no schedule exists. Walk the chain until you find the pair that wait on each other, and break it — usually one of them only needs part of the other.");
+  }
+  if(!state.dl){
+    out.push("No deadline entered, so there is nothing to work backwards from. The whole point of this tool is the start date, and that comes from the end date.");
+  }
+  if(p.s.ok && num(state.buf,0)===0){
+    out.push("You have set a zero per cent buffer, which assumes no task overruns, nothing waits on anyone, and nobody gets sick. Every schedule you will ever see in industry carries a buffer; the argument is only about how big.");
+  }
+  if(p.s.ok && crit.length===state.tasks.length && state.tasks.length>2){
+    out.push("Every task is on the critical path — nothing has any float. A plan with no slack anywhere is a plan where the first bad day is a schedule slip. Look for work you could genuinely start earlier or run in parallel.");
+  }
+  if(p.s.ok && p.s.span>0){
+    var longest=null;
+    state.tasks.forEach(function(x){ if(!longest || num(x.days,0)>num(longest.days,0)) longest=x; });
+    if(longest && num(longest.days,0)/p.s.span>0.35){
+      out.push("\""+(longest.name||"one task")+"\" is "+round(num(longest.days,0)/p.s.span*100)+
+        "% of the whole timeline. A task that big is usually several tasks, and until it is broken down you have no way to tell whether it is on track.");
+    }
+    var chain=state.tasks.filter(function(x){ return p.s.LS[x.id]-p.s.ES[x.id]===0; })
+      .sort(function(a,b){ return p.s.ES[a.id]-p.s.ES[b.id]; })
+      .map(function(x){ return x.name||"(unnamed)"; });
+    if(chain.length) out.push("The critical path runs: "+chain.join(" → ")+". Those are the only tasks whose delays move the deadline. Protect them first and stop apologising about the others.");
+  }
+  var orphans=state.tasks.filter(function(x){
+    if(x.deps.length) return false;
+    return !state.tasks.some(function(y){ return y.deps.indexOf(x.id)>-1; });
+  });
+  if(orphans.length && state.tasks.length>3){
+    out.push(TMW.plural(orphans.length,"task")+" ("+orphans.map(function(x){return x.name||"unnamed";}).join(", ")+
+      ") "+TMW.vb(orphans.length,"has","have")+" no dependencies in either direction. Either it genuinely floats free, or you have not thought about what it needs — the second is far more common.");
+  }
+  var noOwner=state.tasks.filter(function(x){ return !String(x.owner||"").trim(); });
+  if(noOwner.length && state.tasks.length>=4 && noOwner.length>=state.tasks.length/2){
+    out.push(TMW.plural(noOwner.length,"task")+TMW.vb(noOwner.length," has"," have")+" nobody's name on it. On a team plan that is where the schedule quietly fails — everyone assumes it belongs to someone else.");
+  }
+  if(p.s.ok && p.slackDays!==null && !p.late && p.slackDays>60){
+    out.push("You have "+TMW.plural(p.slackDays,"working day")+" before you need to start, which is a lot. Set a calendar reminder for the start date now, because the risk in a plan this comfortable is forgetting it exists.");
+  }
+  if(!out.length) out.push("The plan is internally consistent: a real deadline, a buffer, dependencies that resolve, and a start date you have not missed. Put the start date in your calendar as an event, not a note.");
+  var ul=el("ul");
+  out.forEach(function(t){ ul.appendChild(el("li",null,t)); });
+  adv.appendChild(ul);
+}
+
+/* ---- example ---- */
+function loadExample(){
+  nextId=1;
+  var d=new Date(); d.setDate(d.getDate()+52);
+  state.proj="Final capstone report and demo";
+  state.dl=d.getFullYear()+"-"+TMW.pad(d.getMonth()+1)+"-"+TMW.pad(d.getDate());
+  state.buf=15;
+  state.tasks=[];
+  function add(name,days,deps,owner){
+    var t=mk(name,days); t.owner=owner||"";
+    state.tasks.push(t);
+    t.deps=(deps||[]).map(function(n){ return state.tasks[n].id; });
+    return state.tasks.length-1;
+  }
+  var a=add("Order and receive the replacement load cell",10,[],"Priya");
+  var b=add("Rebuild the test rig with the new cell",3,[a],"Maya");
+  var c=add("Run the full test matrix",5,[b],"Maya");
+  var e=add("Write the literature review",4,[],"Tomas");
+  var f=add("Analyse results and produce figures",3,[c],"Dev");
+  var g=add("Draft the full report",5,[e,f],"Tomas");
+  add("Advisor review and revisions",4,[g],"Prof. Reyes");
+  add("Build and rehearse the demo",3,[c],"Dev");
+  $("#proj").value=state.proj;
+  $("#dl").value=state.dl;
+  $("#buf").value=state.buf;
+  renderTasks(); refresh();
+  TMW.live("Example loaded: 8 tasks. "+$("#verdict").textContent.split("(")[0].trim()+".");
+}
+
+/* ---- summary ---- */
+function summary(){
+  var p=plan(), L=[];
+  L.push("BACKWARD DEADLINE PLAN");
+  L.push("Deliverable: "+(state.proj||"(not named)"));
+  L.push("Deadline: "+(state.dl||"(none set)")+"   Buffer: "+state.buf+"%");
+  L.push("");
+  if(p.s.cyclic){
+    L.push("!! The dependencies form a loop, so no schedule could be computed.");
+  } else if(p.startBy){
+    L.push("MUST START BY: "+TMW.fmtDate(p.startBy)+" "+(p.startBy.getMonth()+1)+"/"+p.startBy.getDate()+"/"+p.startBy.getFullYear());
+    L.push("  "+p.s.span+" working days of dependent work + "+p.bufDays+" days buffer = "+p.needed+" working days.");
+    L.push("  "+(p.late ? "That date has already passed." : p.slackDays+" working days from today."));
+  }
+  L.push("");
+  L.push("SCHEDULE");
+  if(!p.s.cyclic){
+    state.tasks.slice().sort(function(a,b){ return p.s.LS[a.id]-p.s.LS[b.id]; }).forEach(function(x){
+      var slack=p.s.LS[x.id]-p.s.ES[x.id];
+      var sd=dateForOffset(p,p.s.LS[x.id]), fd=dateForOffset(p,Math.max(0,p.s.LF[x.id]-1));
+      L.push("  "+(x.name||"(unnamed)")+(x.owner?" ["+x.owner+"]":"")+
+        "  "+round(num(x.days,0),1)+" d"+
+        "  start by "+(sd?TMW.fmtDate(sd):"—")+", finish by "+(fd?TMW.fmtDate(fd):"—")+
+        "  slack "+round(slack,1)+(slack===0?"  << CRITICAL PATH":""));
+      if(x.deps.length) L.push("       after: "+x.deps.map(function(d){var y=byId(d);return (y&&y.name)||"?";}).join(", "));
+    });
+  }
+  L.push("");
+  L.push("OBSERVATIONS");
+  TMW.$$("#advice li").forEach(function(li){ L.push("  - "+li.textContent.trim()); });
+  L.push("");
+  L.push("REFLECTION — the critical-path task that depends on someone else");
+  L.push("  "+(state.q1.trim()||"(not answered)"));
+  return L.join("\n");
+}
+
+/* ---- boot ---- */
+function applyState(o){
+  state.proj=o.proj||"";
+  state.dl=o.dl||"";
+  state.buf=(o.buf===undefined?15:o.buf);
+  state.tasks=Array.isArray(o.tasks)?o.tasks:[];
+  state.q1=o.q1||"";
+  var max=0;
+  state.tasks.forEach(function(x){
+    var n=parseInt(String(x.id).replace(/\D/g,""),10);
+    if(!isNaN(n)&&n>max) max=n;
+    if(!Array.isArray(x.deps)) x.deps=[];
+    if(x.owner===undefined) x.owner="";
+  });
+  nextId=max+1;
+  $("#proj").value=state.proj;
+  $("#dl").value=state.dl;
+  $("#buf").value=state.buf;
+  $("#q1").value=state.q1;
+  renderTasks(); refresh();
+}
+
+store=TMW.wire({
+  key:"tmw.deadline.v1",
+  filename:"deadline-plan.json",
+  tool:"deadline-planner",
+  resetPrompt:"Clear the deadline and every task? This cannot be undone.",
+  getState:function(){ return state; },
+  setState:applyState,
+  resetState:function(){ applyState({proj:"",dl:"",buf:15,tasks:[],q1:""}); TMW.live("Plan cleared."); },
+  summary:summary,
+  afterLoad:function(){ TMW.live("Save file loaded. "+state.tasks.length+" tasks."); }
+});
+
+$("#proj").addEventListener("input",function(){ state.proj=this.value; store.save(); });
+$("#dl").addEventListener("change",function(){ state.dl=this.value; refresh(); TMW.live("Deadline set."); });
+$("#buf").addEventListener("input",function(){ state.buf=num(this.value,0); refresh(); });
+$("#q1").addEventListener("input",function(){ state.q1=this.value; store.save(); });
+$("#btn-add").addEventListener("click",function(){
+  state.tasks.push(mk("",1));
+  renderTasks(); refresh();
+  var inputs=TMW.$$(".tk-name input");
+  if(inputs.length) inputs[inputs.length-1].focus();
+  TMW.live("Task added.");
+});
+$("#btn-example").addEventListener("click",function(){
+  if(state.tasks.length && !window.confirm("Replace your plan with the example?")) return;
+  loadExample();
+});
+
+if(!store.restore()){ applyState(state); }
+})();
+</script>
+</body>
+</html>

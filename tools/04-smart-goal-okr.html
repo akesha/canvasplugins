@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMART Goal and OKR Translator — Time Management Module</title>
+<style>
+:root{
+  --ink:#16181d;--ink-soft:#3d424d;--line:#8b909b;--line-soft:#c9cdd6;
+  --bg:#fff;--bg-soft:#f4f5f8;--focus:#0b3d91;--accent:#0b3d91;
+  --good:#1f5e46;--warnc:#8a5200;--bad:#8c1c2b;--info:#1b4f8c;
+  --good-bg:#e7f4ea;--warn-bg:#fdf3e0;--bad-bg:#fbe9eb;--info-bg:#e8eefb;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:1rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .35rem}
+h2{font-size:1.2rem;margin:2rem 0 .5rem;padding-bottom:.3rem;border-bottom:2px solid var(--line-soft)}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+p{margin:.5rem 0}
+a{color:var(--accent)}
+code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+  background:var(--bg-soft);padding:.05em .35em;border-radius:3px;border:1px solid var(--line-soft)}
+.lede{color:var(--ink-soft);max-width:70ch;margin-bottom:1rem}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--accent);padding:.6rem 1rem;z-index:100;border:2px solid var(--accent)}
+.skip:focus{left:.5rem;top:.5rem}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:3px}
+
+details.help,details.panel{border:1px solid var(--line-soft);border-radius:8px;padding:.25rem .75rem;background:var(--bg-soft);margin:1rem 0}
+details.help summary,details.panel summary{cursor:pointer;font-weight:600;padding:.55rem 0;min-height:24px}
+details.help ul,details.help ol,details.panel ul,details.panel ol{margin:.25rem 0 .75rem;padding-left:1.3rem}
+details.help li,details.panel li{margin:.35rem 0}
+details.panel{background:var(--info-bg);border-color:var(--info)}
+details.panel table{width:100%;border-collapse:collapse;margin:.5rem 0 .75rem;font-size:.9rem;background:#fff}
+details.panel th,details.panel td{border:1px solid var(--line-soft);padding:.35rem .5rem;text-align:left}
+details.panel thead th{background:var(--bg-soft)}
+
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 1rem;padding:.5rem 1rem 1rem}
+legend{font-weight:700;padding:0 .4rem}
+.field{display:flex;flex-direction:column;gap:.25rem;margin:.5rem 0}
+.field label,label.lbl{font-weight:600;font-size:.95rem}
+.row{display:flex;flex-wrap:wrap;gap:.9rem;align-items:flex-end}
+input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{
+  font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);
+  border-radius:6px;padding:.45rem .55rem;min-height:44px;max-width:100%}
+input[type=number]{width:7rem}
+textarea{min-height:5rem;width:100%;resize:vertical}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;flex:0 0 24px;margin:0;cursor:pointer}
+.hint{font-size:.85rem;color:var(--ink-soft)}
+.check{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;font-weight:600;font-size:.92rem;cursor:pointer}
+
+.btn{font:inherit;font-weight:600;cursor:pointer;min-height:44px;padding:.5rem 1rem;
+  border:2px solid var(--accent);border-radius:8px;background:#fff;color:var(--accent)}
+.btn:hover{background:var(--info-bg)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#092e6d}
+.btn-quiet{border-color:var(--line);color:var(--ink)}
+.btn-quiet:hover{background:var(--bg-soft)}
+.btn-sm{min-height:32px;min-width:32px;padding:.2rem .55rem;font-size:.85rem}
+.btn-danger{border-color:var(--bad);color:var(--bad)}
+.btn-danger:hover{background:var(--bad-bg)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+
+table.data{border-collapse:collapse;width:100%;font-size:.95rem;background:#fff}
+table.data caption{text-align:left;padding:.4rem 0;font-weight:600;color:var(--ink-soft);font-size:.9rem}
+table.data th,table.data td{border:1px solid var(--line-soft);padding:.4rem .55rem;text-align:left;vertical-align:middle}
+table.data thead th{background:var(--bg-soft)}
+table.data td.num,table.data th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.data tr.sum td,table.data tr.sum th{font-weight:700;background:var(--bg-soft)}
+.tscroll{overflow-x:auto;border:1px solid var(--line-soft);border-radius:8px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem;margin:.75rem 0}
+.card{border:1px solid var(--line-soft);border-radius:8px;padding:.6rem .8rem;background:var(--bg-soft)}
+.card .n{font-size:1.5rem;font-weight:800;display:block;line-height:1.2}
+.card .k{font-size:.85rem;color:var(--ink-soft)}
+.card[data-tone=good]{border-color:var(--good);background:var(--good-bg)}
+.card[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.card[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+
+.advice{border:2px solid var(--line-soft);border-radius:8px;padding:.75rem 1rem;background:#fff}
+.advice ul{margin:.4rem 0 0;padding-left:1.2rem}
+.advice li{margin:.4rem 0}
+.advice li.warn::marker{content:"! "}
+.tag{display:inline-block;font-size:.75rem;font-weight:800;padding:.1rem .45rem;border-radius:4px;
+  border:1px solid rgba(0,0,0,.35);color:#fff;white-space:nowrap;vertical-align:1px}
+.tag-good{background:var(--good)} .tag-warn{background:var(--warnc)}
+.tag-bad{background:var(--bad)} .tag-info{background:var(--info)} .tag-grey{background:#4a4f5a}
+
+.status{margin:1rem 0;padding:.65rem .85rem;border-radius:8px;border:2px solid var(--line-soft);
+  background:var(--bg-soft);font-size:.95rem;min-height:24px}
+.status[data-tone=ok]{border-color:var(--good);background:var(--good-bg)}
+.status[data-tone=warn]{border-color:var(--warnc);background:var(--warn-bg)}
+.status[data-tone=bad]{border-color:var(--bad);background:var(--bad-bg)}
+.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.bar-track{background:var(--bg-soft);border:1px solid var(--line-soft);border-radius:5px;height:14px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent)}
+.minibar{display:block;height:9px;border-radius:5px;background:var(--accent);min-width:2px;margin-top:3px}
+
+footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--line-soft);font-size:.85rem;color:var(--ink-soft)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  @page{margin:14mm}
+  body{padding:0;font-size:11px}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .noprint,details.help,details.panel,.actions,.status,.btn,.skip{display:none!important}
+  .lede{font-size:10px}
+  h2{page-break-after:avoid;margin:.8rem 0 .3rem}
+  .tscroll{overflow:visible;border:0}
+  table.data{page-break-inside:auto}
+  table.data tr{page-break-inside:avoid}
+  table.data th,table.data td{padding:.15rem .35rem}
+  input[type=text],input[type=number],input[type=date],select{border:0;padding:0;min-height:0;
+    -webkit-appearance:none;appearance:none}
+  textarea{border:1px solid #999;min-height:3rem}
+  .card{page-break-inside:avoid}
+  ::placeholder{color:transparent!important}
+}
+
+.crit{border-left:4px solid var(--line-soft);padding-left:.75rem;margin:1rem 0}
+.crit h3{margin:0 0 .2rem}
+.crit .ask{font-size:.9rem;color:var(--ink-soft);margin:0 0 .35rem;max-width:70ch}
+.crit[data-ok="yes"]{border-left-color:var(--good)}
+.crit[data-ok="no"]{border-left-color:var(--warnc)}
+.crit .flag{font-size:.85rem;margin:.35rem 0 0}
+.score-wrap{max-width:34rem}
+.bar-track{margin:.35rem 0 .25rem}
+.bar-fill{display:block;transition:none}
+.checklist{list-style:none;margin:.5rem 0 0;padding:0}
+.checklist li{margin:.3rem 0;font-size:.92rem}
+.checklist .tag{margin-right:.4rem}
+#rewrite{min-height:7rem;background:var(--bg-soft);font-weight:500}
+.vague-list{margin:.4rem 0 0;padding-left:1.2rem}
+.vague-list li{margin:.35rem 0}
+.vague-list .w{font-weight:700}
+fieldset.kr{background:var(--bg-soft);margin-bottom:.9rem}
+fieldset.kr legend{font-size:.95rem}
+fieldset.kr .field{margin:.4rem 0}
+.krflag{font-size:.85rem;margin:.5rem 0 0}
+.krflag .tag{margin-right:.4rem}
+.shift dl{margin:.5rem 0 0}
+.shift dt{font-weight:700;margin-top:.6rem}
+.shift dd{margin:.15rem 0 0 0}
+@media print{
+  .crit{page-break-inside:avoid}
+  fieldset.kr{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main-work">Skip to the goal builder</a>
+<div class="wrap">
+
+<header>
+  <h1>SMART Goal and OKR Translator</h1>
+  <p class="lede">"Get better at project management" cannot fail, which is why it cannot succeed either. This tool takes the goal you would say out loud, forces the five decisions you skipped, and then rewrites it as an objective with key results a team could actually check.</p>
+</header>
+
+<details class="help">
+  <summary>How to use this tool</summary>
+  <ol>
+    <li>Type the goal the way you would say it to a friend. Do not clean it up first — the tool needs the vague version to compare against.</li>
+    <li>Answer the five criteria questions. Short answers are fine; evasive ones are not.</li>
+    <li>Read the sharpness score and the assembled rewrite. If the rewrite still sounds like the original, the answers were the problem, not the wording.</li>
+    <li>Write one objective and up to three key results. A key result is a number that moves from a baseline to a target, not a task you tick off.</li>
+    <li>Work through the flagged observations. They are computed from what you typed, so they change as you edit.</li>
+  </ol>
+  <p><strong>The test that matters:</strong> hand the rewrite to someone outside your team. If they cannot tell you whether you hit it, you have written an intention, not a goal.</p>
+  <p>Every control is a form field or a button. Nothing requires dragging or a mouse.</p>
+</details>
+
+<details class="panel">
+  <summary>How this maps to Jira and similar trackers</summary>
+  <table>
+    <caption class="visually-hidden">Mapping between this tool and common tracker vocabulary</caption>
+    <thead><tr><th scope="col">Here</th><th scope="col">Jira</th><th scope="col">Asana / Linear / Atlas</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Objective</th><td>Epic name, or an Initiative in Advanced Roadmaps</td><td>Goal / Project brief</td></tr>
+      <tr><th scope="row">Key result</th><td>A numeric target tracked on a Goal, a saved filter count, or a dashboard gadget</td><td>Goal metric with a start and target value</td></tr>
+      <tr><th scope="row">Deadline</th><td>Version / fixVersion and its release date</td><td>Milestone or target date</td></tr>
+      <tr><th scope="row">The work itself</th><td>Stories and sub-tasks inside the epic</td><td>Tasks in the project</td></tr>
+      <tr><th scope="row">This week's slice</th><td>Sprint goal — the one sentence at the top of the sprint</td><td>Cycle focus</td></tr>
+    </tbody>
+  </table>
+  <p>Useful distinction to hear in a standup: an <strong>epic</strong> groups work by <em>what it is</em>, a <strong>version</strong> groups it by <em>when it ships</em>, and a <strong>sprint goal</strong> says what the next two weeks are for. An objective can span several epics and several versions; a key result usually outlives both.</p>
+  <p>Be sceptical when you get there. Plenty of teams run OKRs badly, and the usual failure is turning key results back into a task list — "ship the auth rewrite, ship the dashboard" — which restores the comfort of a checklist and loses the one thing OKRs add: a number that could come out disappointing. If every key result can be marked done by finishing work that was already on the board, you have a sprint backlog with a new heading. Teams also disagree about whether OKRs should be scored, whether 70&nbsp;per&nbsp;cent is a healthy target, and whether individuals should have them at all. Ask which convention your team uses before you write yours.</p>
+</details>
+
+<main id="main-work">
+
+<section aria-labelledby="p1-h">
+  <h2 id="p1-h">Part 1 — Sharpen the goal</h2>
+
+  <div class="actions">
+    <button type="button" class="btn btn-quiet" id="btn-example">Load an example</button>
+  </div>
+
+  <fieldset>
+    <legend>The goal as you would actually say it</legend>
+    <div class="field">
+      <label for="raw">Type the vague version first</label>
+      <textarea id="raw" maxlength="400" placeholder="e.g. get better at project management"></textarea>
+    </div>
+    <p class="hint">Keep this. It is the control group. At the end you compare it against the rewrite to see whether anything really changed.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>The five decisions the vague version skipped</legend>
+
+    <div class="crit" id="crit-specific">
+      <h3><label for="specific">Specific</label></h3>
+      <p class="ask">What exactly will exist or change? Name the thing, not the activity.</p>
+      <textarea id="specific" maxlength="400"></textarea>
+      <p class="flag" id="flag-specific"></p>
+    </div>
+
+    <div class="crit" id="crit-measurable">
+      <h3><label for="measurable">Measurable</label></h3>
+      <p class="ask">What number tells you it happened? A count, a duration, a percentage, a rate — something a stranger could check without asking you.</p>
+      <textarea id="measurable" maxlength="400"></textarea>
+      <p class="flag" id="flag-measurable"></p>
+    </div>
+
+    <div class="crit" id="crit-achievable">
+      <h3><label for="achievable">Achievable</label></h3>
+      <p class="ask">What makes this possible with the time and resources you actually have — not the ones you wish you had?</p>
+      <textarea id="achievable" maxlength="400"></textarea>
+      <p class="flag" id="flag-achievable"></p>
+    </div>
+
+    <div class="crit" id="crit-relevant">
+      <h3><label for="relevant">Relevant</label></h3>
+      <p class="ask">What does this connect to that matters beyond the grade? Name the person or the downstream consequence.</p>
+      <textarea id="relevant" maxlength="400"></textarea>
+      <p class="flag" id="flag-relevant"></p>
+    </div>
+
+    <div class="crit" id="crit-time">
+      <h3><label for="deadline">Time-bound</label></h3>
+      <p class="ask">By when? Pick a real date. "End of term" is a season, not a deadline.</p>
+      <input type="date" id="deadline">
+      <p class="flag" id="flag-time"></p>
+    </div>
+  </fieldset>
+</section>
+
+<section aria-labelledby="score-h">
+  <h2 id="score-h">Sharpness score and the rewrite</h2>
+  <div class="cards" id="cards-1"></div>
+  <div class="score-wrap">
+    <div class="bar-track" aria-hidden="true"><span class="bar-fill" id="sharp-bar" style="width:0%"></span></div>
+    <p class="hint" id="sharp-note">Nothing answered yet.</p>
+    <ul class="checklist" id="checklist"></ul>
+  </div>
+
+  <h3>The rewritten goal statement</h3>
+  <div class="field">
+    <label for="rewrite">Assembled from your five answers — read only</label>
+    <textarea id="rewrite" readonly></textarea>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn btn-quiet" id="btn-copy-goal">Copy the rewritten goal</button>
+  </div>
+
+  <h3>Vague words still in play</h3>
+  <p class="hint">Checked against the original and against the rewrite. Each of these words is a decision you have not made yet.</p>
+  <div id="vague-out"></div>
+</section>
+
+<section aria-labelledby="p2-h">
+  <h2 id="p2-h">Part 2 — Objective and key results</h2>
+  <p class="hint">The objective is the sentence you would say to explain why the quarter mattered — qualitative, memorable, no numbers. The key results carry the numbers. Leave a key result blank if you do not have three.</p>
+
+  <fieldset>
+    <legend>Objective</legend>
+    <div class="field">
+      <label for="objective">What is different about the world if this works?</label>
+      <input type="text" id="objective" maxlength="160" placeholder="e.g. The capstone team stops losing work to unrecorded decisions">
+    </div>
+  </fieldset>
+
+  <fieldset class="kr">
+    <legend>Key result 1</legend>
+    <div class="field">
+      <label for="kr1-desc">What moves, and for whom?</label>
+      <input type="text" id="kr1-desc" maxlength="180" placeholder="e.g. Cut rework on my subsystem from 6 hours to 2 hours per sprint">
+    </div>
+    <div class="row">
+      <div class="field"><label for="kr1-base">Baseline now</label><input type="number" id="kr1-base" step="any"></div>
+      <div class="field"><label for="kr1-target">Target</label><input type="number" id="kr1-target" step="any"></div>
+      <div class="field" style="flex:1 1 12rem"><label for="kr1-unit">Unit</label><input type="text" id="kr1-unit" maxlength="40" placeholder="hours per sprint"></div>
+    </div>
+    <p class="krflag" id="kr1-flag"></p>
+  </fieldset>
+
+  <fieldset class="kr">
+    <legend>Key result 2</legend>
+    <div class="field">
+      <label for="kr2-desc">What moves, and for whom?</label>
+      <input type="text" id="kr2-desc" maxlength="180">
+    </div>
+    <div class="row">
+      <div class="field"><label for="kr2-base">Baseline now</label><input type="number" id="kr2-base" step="any"></div>
+      <div class="field"><label for="kr2-target">Target</label><input type="number" id="kr2-target" step="any"></div>
+      <div class="field" style="flex:1 1 12rem"><label for="kr2-unit">Unit</label><input type="text" id="kr2-unit" maxlength="40"></div>
+    </div>
+    <p class="krflag" id="kr2-flag"></p>
+  </fieldset>
+
+  <fieldset class="kr">
+    <legend>Key result 3</legend>
+    <div class="field">
+      <label for="kr3-desc">What moves, and for whom?</label>
+      <input type="text" id="kr3-desc" maxlength="180">
+    </div>
+    <div class="row">
+      <div class="field"><label for="kr3-base">Baseline now</label><input type="number" id="kr3-base" step="any"></div>
+      <div class="field"><label for="kr3-target">Target</label><input type="number" id="kr3-target" step="any"></div>
+      <div class="field" style="flex:1 1 12rem"><label for="kr3-unit">Unit</label><input type="text" id="kr3-unit" maxlength="40"></div>
+    </div>
+    <p class="krflag" id="kr3-flag"></p>
+  </fieldset>
+
+  <h3>Key result arithmetic</h3>
+  <div class="tscroll">
+    <table class="data">
+      <caption>Movement each key result is asking for, computed from the baseline and target you entered.</caption>
+      <thead>
+        <tr>
+          <th scope="col">Key result</th>
+          <th scope="col" class="num">Baseline</th>
+          <th scope="col" class="num">Target</th>
+          <th scope="col" class="num">Change</th>
+          <th scope="col" class="num">% change</th>
+          <th scope="col">Outcome or activity</th>
+        </tr>
+      </thead>
+      <tbody id="kr-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<p class="status" id="live" role="status" aria-live="polite">Nothing entered yet. Start with the vague version of your goal.</p>
+
+<section aria-labelledby="adv-h">
+  <h2 id="adv-h">What this says</h2>
+  <div class="cards" id="cards-2"></div>
+  <div class="advice" id="advice"><p>Answer a few of the questions above and observations will appear here.</p></div>
+</section>
+
+<section aria-labelledby="shift-h" class="shift">
+  <h2 id="shift-h">Part 3 — From graded goals to negotiated outcomes</h2>
+  <p>A graded goal arrives pre-specified. Someone else wrote the rubric, published the weighting, and fixed the deadline; your job is to hit a target that already exists. Workplace outcomes rarely arrive that way. A manager says the release needs to feel faster, and nobody has defined faster, chosen a metric, or agreed what counts as done. The measure is usually yours to propose — and proposing it is most of the work, because whoever names the measure frames what success looks like.</p>
+  <p>Two further differences bite. Grades are individual, while workplace outcomes are shared, so someone else's slipped task lowers your result. And rubrics are fixed, while outcomes get renegotiated mid-quarter when priorities move. Expect to write the rubric, then defend it.</p>
+</section>
+
+<section aria-labelledby="note-h">
+  <h2 id="note-h">One more question</h2>
+  <div class="field">
+    <label for="reflect">Who else has to agree that this goal matters — a teammate, a supervisor, a client, a marker? And what happens if they do not: does the goal change, or do you carry it anyway?</label>
+    <textarea id="reflect"></textarea>
+  </div>
+</section>
+
+<section aria-labelledby="save-h" class="noprint">
+  <h2 id="save-h">Keep your work</h2>
+  <p>This tool remembers your work in this browser on this device. Nothing is sent anywhere.</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="btn-print">Print / Save as PDF</button>
+    <button type="button" class="btn" id="btn-copy">Copy summary to clipboard</button>
+    <button type="button" class="btn" id="btn-save">Download save file</button>
+    <button type="button" class="btn" id="btn-load">Open save file</button>
+    <button type="button" class="btn btn-quiet" id="btn-reset">Clear everything</button>
+    <input type="file" id="file-input" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true">
+  </div>
+  <p class="status" id="save-status" role="status" aria-live="polite">Autosave is on.</p>
+</section>
+
+</main>
+<footer><p>SMART Goal and OKR Translator — Time Management module. Built to WCAG 2.2 AA. All work stays on your own device.</p></footer>
+</div>
+
+<script>
+/* Shared kit for the Time Management interactive tools.
+   Exposes window.TMW. Every tool supplies its own state shape and summary text. */
+var TMW = (function(){
+"use strict";
+
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+
+var storageOK = (function(){
+  try{ window.localStorage.setItem("__tmw","1"); window.localStorage.removeItem("__tmw"); return true; }
+  catch(e){ return false; }
+})();
+
+function el(tag,cls,text){
+  var n=document.createElement(tag);
+  if(cls) n.className=cls;
+  if(text!==undefined && text!==null) n.textContent=String(text);
+  return n;
+}
+function clear(node){ while(node && node.firstChild) node.removeChild(node.firstChild); }
+
+/* ---- announcements ---- */
+var liveTimer=null;
+function live(msg){
+  var node=$("#live"); if(!node) return;
+  clearTimeout(liveTimer);
+  liveTimer=setTimeout(function(){ node.textContent=msg; },180);
+}
+function status(msg,tone){
+  var node=$("#save-status"); if(!node) return;
+  node.textContent=msg;
+  if(tone) node.setAttribute("data-tone",tone); else node.removeAttribute("data-tone");
+}
+
+/* ---- files ---- */
+function download(name,text,type){
+  var blob=new Blob([text],{type:type||"application/json"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); },2000);
+}
+function copy(text){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.setAttribute("readonly","");
+    ta.style.position="fixed"; ta.style.top="-1000px";
+    document.body.appendChild(ta); ta.select();
+    var ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+    status(ok ? "Summary copied. Paste it into your Canvas submission."
+              : "This browser blocked copying. Use Download save file instead.", ok?"ok":"warn");
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){
+      status("Summary copied. Paste it into your Canvas submission.","ok");
+    }, fallback);
+  } else { fallback(); }
+}
+
+/* ---- numbers ---- */
+function num(v,d){ var n=parseFloat(v); return isNaN(n) ? (d===undefined?0:d) : n; }
+function round(n,p){ var f=Math.pow(10,p===undefined?1:p); return Math.round(n*f)/f; }
+function plural(n,one,many){ return n+" "+(n===1?one:(many||one+"s")); }
+function vb(n,sing,plur){ return n===1?sing:plur; }
+function pad(n){ return (n<10?"0":"")+n; }
+function hm(mins){
+  mins=Math.round(mins);
+  var h=Math.floor(mins/60), m=mins%60;
+  return h ? h+"h "+pad(m)+"m" : m+"m";
+}
+function today(){
+  var d=new Date();
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function parseDate(s){
+  if(!s) return null;
+  var p=String(s).split("-");
+  if(p.length!==3) return null;
+  var d=new Date(+p[0], +p[1]-1, +p[2]);
+  return isNaN(d.getTime()) ? null : d;
+}
+function fmtDate(d){
+  if(!d) return "";
+  var days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  return days[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate();
+}
+function addDays(d,n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+
+/* ---- vague language detection, shared by several tools ---- */
+/* Words that are vague wherever they appear — used for goal statements. */
+var VAGUE_ANY=["better","more","improve","improved","some","stuff","things","various",
+  "asap","soon","a lot","effectively","efficiently","successfully","properly","regularly","consistently"];
+/* Openers that make a TASK name vague. Only checked at the start of a title, because
+   word sense matters: "review the draft" is vague, "the review panel" is not. */
+var VAGUE_LEAD=["work on","working on","look into","looking into","deal with","figure out",
+  "get started on","start on","think about","touch base on","dig into","flesh out","follow up on",
+  "understand","learn about","learn","familiarize","explore","research","review","study",
+  "continue","finish up","do","handle","address","prepare","organize","plan","discuss","consider"];
+
+function vagueWords(text){
+  var t=" "+String(text||"").toLowerCase().replace(/[^\w\s]/g," ")+" ";
+  var hits=[];
+  VAGUE_ANY.forEach(function(w){ if(t.indexOf(" "+w+" ")>-1) hits.push(w); });
+  return hits;
+}
+function vagueLead(text){
+  var t=String(text||"").toLowerCase().replace(/^\s+/,"");
+  var best=null;
+  VAGUE_LEAD.forEach(function(w){
+    if(t.indexOf(w)===0){
+      var after=t.charAt(w.length);
+      if(after==="" || after===" "){ if(!best || w.length>best.length) best=w; }
+    }
+  });
+  return best;
+}
+function hasNumber(text){ return /\d/.test(String(text||"")); }
+
+/* ---- export wiring ----
+   opts: {key, filename, tool, getState, setState, resetState, summary, afterLoad}
+*/
+function wire(opts){
+  var K=opts.key;
+
+  function save(){
+    if(!storageOK) return;
+    try{ localStorage.setItem(K, JSON.stringify(opts.getState())); }catch(e){}
+  }
+  function restore(){
+    if(!storageOK) return false;
+    try{
+      var raw=localStorage.getItem(K);
+      if(!raw) return false;
+      var o=JSON.parse(raw);
+      if(!o) return false;
+      opts.setState(o);
+      return true;
+    }catch(e){ return false; }
+  }
+
+  var printBtn=$("#btn-print"), copyBtn=$("#btn-copy"), saveBtn=$("#btn-save"),
+      loadBtn=$("#btn-load"), fileIn=$("#file-input"), resetBtn=$("#btn-reset");
+
+  if(printBtn) printBtn.addEventListener("click", function(){ window.print(); });
+  if(copyBtn)  copyBtn.addEventListener("click", function(){ copy(opts.summary()); });
+  if(saveBtn)  saveBtn.addEventListener("click", function(){
+    download(opts.filename, JSON.stringify({tool:opts.tool,version:1,data:opts.getState()},null,2));
+    status("Save file downloaded. Keep it somewhere you will find it again.","ok");
+  });
+  if(loadBtn && fileIn){
+    loadBtn.addEventListener("click", function(){ fileIn.click(); });
+    fileIn.addEventListener("change", function(){
+      var f=this.files && this.files[0];
+      this.value="";
+      if(!f) return;
+      var fr=new FileReader();
+      fr.onload=function(){
+        try{
+          var o=JSON.parse(fr.result);
+          var d=(o && o.data) ? o.data : o;
+          if(!d || typeof d!=="object") throw new Error("bad");
+          opts.setState(d);
+          save();
+          status("Save file loaded.","ok");
+          if(opts.afterLoad) opts.afterLoad();
+        }catch(e){
+          status("That file could not be read. Choose the .json file this tool created.","warn");
+        }
+      };
+      fr.readAsText(f);
+    });
+  }
+  if(resetBtn) resetBtn.addEventListener("click", function(){
+    if(!window.confirm(opts.resetPrompt || "Clear everything in this tool? This cannot be undone.")) return;
+    opts.resetState();
+    save();
+    status("Everything cleared.","ok");
+  });
+
+  if(!storageOK){
+    status("This page cannot store data in your browser here (common inside an LMS frame). Use Download save file before you close the page.","warn");
+  }
+
+  return { save:save, restore:restore };
+}
+
+return {
+  $:$, $$:$$, el:el, clear:clear,
+  storageOK:storageOK,
+  live:live, status:status,
+  download:download, copy:copy, wire:wire,
+  num:num, round:round, plural:plural, vb:vb, hm:hm, pad:pad,
+  today:today, parseDate:parseDate, fmtDate:fmtDate, addDays:addDays, daysBetween:daysBetween,
+  vagueWords:vagueWords, vagueLead:vagueLead, hasNumber:hasNumber
+};
+})();
+
+(function(){
+"use strict";
+var $=TMW.$, el=TMW.el, num=TMW.num, round=TMW.round;
+var store;
+
+var MONTHS=["January","February","March","April","May","June","July",
+            "August","September","October","November","December"];
+
+var WHY={
+  "better":"Better than what, by how much? The comparison is the decision you skipped.",
+  "more":"More than the current amount — which you have not written down, so nobody can check it.",
+  "improve":"Improvement needs a baseline and a target. Naming neither lets you claim it either way.",
+  "improved":"Improvement needs a baseline and a target. Naming neither lets you claim it either way.",
+  "some":"A quantity you are refusing to commit to. Two counts as some. So does forty.",
+  "stuff":"A placeholder for the list you have not made yet.",
+  "things":"A placeholder for the list you have not made yet.",
+  "various":"Stands in for an itemised list you would have to defend if you wrote it out.",
+  "asap":"“As soon as possible” means whenever nothing louder is happening. It loses every collision with a dated commitment.",
+  "soon":"Has no position on a calendar, so it can never be late.",
+  "a lot":"A quantity word carrying no quantity.",
+  "effectively":"Describes the verdict without saying who gives it or against what standard.",
+  "efficiently":"Describes the verdict without saying who gives it or against what standard.",
+  "successfully":"Describes the verdict without saying who gives it or against what standard.",
+  "properly":"Assumes a shared standard that has never been written down.",
+  "regularly":"Frequency with no number. Once a term is regular.",
+  "consistently":"Frequency with no number. Once a term is consistent."
+};
+
+function fresh(){
+  return {raw:"",specific:"",measurable:"",achievable:"",relevant:"",deadline:"",
+          objective:"",
+          krs:[{desc:"",base:"",target:"",unit:""},
+               {desc:"",base:"",target:"",unit:""},
+               {desc:"",base:"",target:"",unit:""}],
+          reflect:""};
+}
+var state=fresh();
+
+/* ---- helpers ---- */
+function t(s){ return String(s||"").trim(); }
+function words(s){ return t(s) ? t(s).split(/\s+/).length : 0; }
+function longDate(iso){
+  var d=TMW.parseDate(iso);
+  if(!d) return iso||"";
+  return d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear();
+}
+function daysOut(){
+  var d=TMW.parseDate(state.deadline);
+  if(!d) return null;
+  var now=TMW.parseDate(TMW.today());
+  return TMW.daysBetween(now,d);
+}
+
+/* ---- criteria scoring ---- */
+function criteria(){
+  var out=[];
+  var sOk=!!t(state.specific);
+  out.push({key:"specific",name:"Specific",ok:sOk,
+    bad: sOk ? "" : "Nothing entered. Without this the rewrite has no subject."});
+
+  var mOk = !!t(state.measurable) && TMW.hasNumber(state.measurable);
+  out.push({key:"measurable",name:"Measurable",ok:mOk,
+    bad: mOk ? "" : (!t(state.measurable) ? "Nothing entered."
+      : "There is no number anywhere in this answer. A measure without a number is a feeling with a job title.")});
+
+  var aOk=!!t(state.achievable);
+  out.push({key:"achievable",name:"Achievable",ok:aOk,
+    bad: aOk ? "" : "Nothing entered. Say what makes this possible, or admit it is not."});
+  var rOk=!!t(state.relevant);
+  out.push({key:"relevant",name:"Relevant",ok:rOk,
+    bad: rOk ? "" : "Nothing entered. If the only answer is “it is graded,” the goal ends when the term does."});
+
+  var n=daysOut(), tOk=false, tBad="No date set. A goal with no date is a preference.";
+  if(n!==null){
+    if(n<0){ tBad="That date has already passed ("+longDate(state.deadline)+"). Either it is a typo or the goal needs renegotiating with whoever is waiting."; }
+    else if(n>365){ tOk=true; tBad="That is "+TMW.plural(n,"day")+" out — over a year. Nothing that distant changes what you do this week. Set a checkpoint inside the next 90 days."; }
+    else { tOk=true; tBad=""; }
+  }
+  out.push({key:"time",name:"Time-bound",ok:tOk,bad:tBad});
+  return out;
+}
+function score(){
+  var s=0;
+  criteria().forEach(function(c){ if(c.ok) s++; });
+  return s;
+}
+
+/* ---- the rewrite ----
+   Clauses are stitched into one sentence. The student's wording is kept verbatim
+   except for a leading capital on a closed list of function words, which are never
+   proper nouns, so nobody's name or acronym gets mangled. */
+var OPENERS=["the","a","an","every","each","all","any","my","our","their","its",
+  "this","that","these","those","we","they","there","it","no","at","by","in","on",
+  "for","from","when","because","so","if","and","but","students","people","nobody","everyone"];
+function deCap(s){
+  if(!s) return s;
+  var first=s.split(/\s+/)[0].replace(/[^A-Za-z]/g,"");
+  if(!first) return s;
+  var low=first.toLowerCase();
+  if(first!==first.charAt(0).toUpperCase()+first.slice(1).toLowerCase()) return s; /* acronym or CamelCase */
+  for(var i=0;i<OPENERS.length;i++){ if(OPENERS[i]===low) return s.charAt(0).toLowerCase()+s.slice(1); }
+  return s;
+}
+function rewrite(){
+  var s=deCap(t(state.specific)), m=deCap(t(state.measurable)),
+      a=deCap(t(state.achievable)), r=deCap(t(state.relevant));
+  var n=daysOut();
+  var lead = state.deadline
+    ? "By "+longDate(state.deadline)+((n!==null && n<0) ? " (a date that has already passed)" : "")
+    : "By a date I have not set";
+  return lead+", "+(s||"[Specific: still blank]")+
+    "; done when "+(m||"[Measurable: still blank]")+
+    "; possible because "+(a||"[Achievable: still blank]")+
+    "; and it matters because "+(r||"[Relevant: still blank]")+".";
+}
+
+/* ---- key results ---- */
+function krRows(){
+  var out=[];
+  state.krs.forEach(function(k,i){
+    var used = t(k.desc)!=="" || t(k.base)!=="" || t(k.target)!=="";
+    if(!used) return;
+    var hasPair = t(k.base)!=="" && t(k.target)!=="" && !isNaN(parseFloat(k.base)) && !isNaN(parseFloat(k.target));
+    var b=num(k.base,0), tg=num(k.target,0);
+    var delta = hasPair ? tg-b : null;
+    var pct = (hasPair && b!==0) ? round(((tg-b)/Math.abs(b))*100,1) : null;
+    var lead = TMW.vagueLead(k.desc);
+    out.push({
+      n:i+1, desc:t(k.desc), unit:t(k.unit),
+      base:k.base, target:k.target,
+      hasPair:hasPair, delta:delta, pct:pct,
+      flat:(hasPair && delta===0),
+      lead:lead,
+      outcome:(!lead && hasPair && delta!==0)
+    });
+  });
+  return out;
+}
+
+/* ---- rendering ---- */
+function renderCriteria(){
+  criteria().forEach(function(c){
+    var box=$("#crit-"+c.key), flag=$("#flag-"+c.key);
+    var any = c.key==="time" ? !!state.deadline : !!t(state[c.key]);
+    box.setAttribute("data-ok", c.ok ? "yes" : (any ? "no" : "none"));
+    TMW.clear(flag);
+    if(c.ok && !c.bad){
+      flag.appendChild(el("span","tag tag-good","answered"));
+      flag.appendChild(el("span",null," counts toward the sharpness score."));
+    } else if(c.ok && c.bad){
+      flag.appendChild(el("span","tag tag-warn","check this"));
+      flag.appendChild(el("span",null," "+c.bad));
+    } else if(any){
+      flag.appendChild(el("span","tag tag-warn","not counted"));
+      flag.appendChild(el("span",null," "+c.bad));
+    } else {
+      flag.appendChild(el("span","tag tag-grey","blank"));
+      flag.appendChild(el("span",null," "+c.bad));
+    }
+  });
+}
+
+function renderScore(){
+  var s=score(), c=$("#cards-1");
+  TMW.clear(c);
+  function card(n,k,tone){
+    var d=el("div","card"); if(tone) d.setAttribute("data-tone",tone);
+    d.appendChild(el("span","n",n)); d.appendChild(el("span","k",k)); c.appendChild(d);
+  }
+  var vr=TMW.vagueWords(rewrite());
+  card(s+" / 5","criteria genuinely answered", s===5?"good":(s>=3?"warn":"bad"));
+  card(String(vr.length),"vague words left in the rewrite", vr.length?"warn":"good");
+  card(String(words(state.raw)),"words in the original");
+  card(String(words(rewrite())),"words in the rewrite");
+
+  $("#sharp-bar").style.width=(s/5*100)+"%";
+  var note=$("#sharp-note");
+  if(s===5) note.textContent="Sharpness 5 of 5. Every criterion is answered and the measure carries a number.";
+  else if(s===0) note.textContent="Sharpness 0 of 5. Nothing above is answered yet.";
+  else note.textContent="Sharpness "+s+" of 5. The unmarked criteria below are the ones still doing no work.";
+
+  var list=$("#checklist"); TMW.clear(list);
+  criteria().forEach(function(cr){
+    var li=el("li");
+    li.appendChild(el("span","tag "+(cr.ok?"tag-good":"tag-warn"), cr.ok?"counted":"not counted"));
+    li.appendChild(el("span",null,cr.name+" — "+(cr.ok && !cr.bad ? "answered" : (cr.bad||"needs work"))));
+    list.appendChild(li);
+  });
+
+  $("#rewrite").value=rewrite();
+}
+
+function renderVague(){
+  var host=$("#vague-out");
+  TMW.clear(host);
+  var inOrig=TMW.vagueWords(state.raw);
+  var rw=rewrite();
+  var inNew=TMW.vagueWords(rw);
+  var all={}, order=[];
+  function add(w,where){ if(!all[w]){ all[w]={orig:false,rewrite:false}; order.push(w);} all[w][where]=true; }
+  inOrig.forEach(function(w){ add(w,"orig"); });
+  inNew.forEach(function(w){ add(w,"rewrite"); });
+
+  if(!order.length){
+    var p=el("p");
+    p.appendChild(el("span","tag tag-good","clear"));
+    p.appendChild(el("span",null," No vague words found in either version. That does not make the goal right, only checkable."));
+    host.appendChild(p);
+    return;
+  }
+  var ul=el("ul","vague-list");
+  order.forEach(function(w){
+    var li=el("li");
+    li.appendChild(el("span","w","“"+w+"”"));
+    li.appendChild(el("span",null," "));
+    if(all[w].rewrite) li.appendChild(el("span","tag tag-warn","still in the rewrite"));
+    else li.appendChild(el("span","tag tag-good","dropped in the rewrite"));
+    li.appendChild(el("span",null," "+(WHY[w]||"Vague enough that two readers would score it differently.")));
+    if(all[w].orig && !all[w].rewrite){
+      li.appendChild(el("span",null," It was in the original; the rewrite replaced it with something checkable."));
+    }
+    ul.appendChild(li);
+  });
+  host.appendChild(ul);
+}
+
+function renderKRs(){
+  var rows=krRows();
+  var body=$("#kr-body");
+  TMW.clear(body);
+  if(!rows.length){
+    var tr=el("tr"), td=el("td",null,"No key results entered yet.");
+    td.colSpan=6; tr.appendChild(td); body.appendChild(tr);
+  } else {
+    rows.forEach(function(r){
+      var tr=el("tr");
+      var th=el("th",null,r.desc||"(key result "+r.n+", unnamed)");
+      th.setAttribute("scope","row");
+      tr.appendChild(th);
+      function cell(txt){ var td=el("td","num",txt); tr.appendChild(td); }
+      cell(r.hasPair? r.base+(r.unit?" "+r.unit:"") : "—");
+      cell(r.hasPair? r.target+(r.unit?" "+r.unit:"") : "—");
+      cell(r.hasPair? (r.delta>0?"+":"")+round(r.delta,2) : "—");
+      cell(r.pct===null? "—" : (r.pct>0?"+":"")+r.pct+"%");
+      var td=el("td");
+      if(r.outcome){ td.appendChild(el("span","tag tag-good","outcome")); }
+      else if(r.lead){ td.appendChild(el("span","tag tag-bad","activity")); }
+      else { td.appendChild(el("span","tag tag-warn","no measure")); }
+      tr.appendChild(td);
+      body.appendChild(tr);
+    });
+  }
+
+  /* per key result flags */
+  for(var i=0;i<3;i++){
+    (function(i){
+      var k=state.krs[i], node=$("#kr"+(i+1)+"-flag");
+      TMW.clear(node);
+      var used = t(k.desc)!=="" || t(k.base)!=="" || t(k.target)!=="";
+      if(!used){
+        node.appendChild(el("span","tag tag-grey","empty"));
+        node.appendChild(el("span",null," Three is a maximum, not a quota. Leave it blank if you do not have a third measure."));
+        return;
+      }
+      var r=null;
+      krRows().forEach(function(x){ if(x.n===i+1) r=x; });
+      var msgs=[];
+      if(r.lead){
+        node.appendChild(el("span","tag tag-bad","activity"));
+        msgs.push("This starts with “"+r.lead+"”, which names something you do rather than something that changes. “Attend three design reviews” is an activity you could complete while learning nothing; “cut rework on my subsystem from 6 hours to 2 hours per sprint” is an outcome. Rewrite it as a number moving.");
+      }
+      if(!r.hasPair){
+        if(!r.lead) node.appendChild(el("span","tag tag-warn","no measure"));
+        msgs.push("No baseline and target pair. Without a starting number there is nothing to compare the result against, and “we made progress” becomes unfalsifiable.");
+      } else if(r.flat){
+        if(!r.lead) node.appendChild(el("span","tag tag-warn","no movement"));
+        msgs.push("Baseline and target are the same number, so this key result is satisfied on the day you write it. Either the target is wrong or this is a constraint to hold, not a result to chase — say so explicitly.");
+      }
+      if(!msgs.length){
+        node.appendChild(el("span","tag tag-good","outcome"));
+        msgs.push("A number moving from "+r.base+" to "+r.target+(r.unit?" "+r.unit:"")+". Somebody other than you could check this.");
+      }
+      node.appendChild(el("span",null," "+msgs.join(" ")));
+    })(i);
+  }
+}
+
+function renderAdvice(){
+  var rows=krRows();
+  var s=score();
+  var c=$("#cards-2");
+  TMW.clear(c);
+  function card(n,k,tone){
+    var d=el("div","card"); if(tone) d.setAttribute("data-tone",tone);
+    d.appendChild(el("span","n",n)); d.appendChild(el("span","k",k)); c.appendChild(d);
+  }
+  var outcomes=0, activities=0, flat=0, noPair=0;
+  rows.forEach(function(r){
+    if(r.outcome) outcomes++;
+    if(r.lead) activities++;
+    if(r.flat) flat++;
+    if(!r.hasPair) noPair++;
+  });
+  var n=daysOut();
+  card(String(rows.length),"key results written", rows.length>=2?"good":(rows.length?"warn":"bad"));
+  card(String(outcomes),"of them are outcomes", outcomes===rows.length&&rows.length?"good":"warn");
+  card(n===null?"—":TMW.plural(n,"day"),"until the deadline", n===null?"bad":(n<0?"bad":(n>365?"warn":"good")));
+  card(String(activities+noPair+flat),"key results flagged", (activities+noPair+flat)?"warn":"good");
+
+  var adv=$("#advice"); TMW.clear(adv);
+  var out=[];
+
+  /* 1. no number anywhere in the goal */
+  var goalText=[state.raw,state.specific,state.measurable,state.achievable,state.relevant].join(" ");
+  if(t(goalText) && !TMW.hasNumber(goalText)){
+    out.push("There is no number anywhere in the goal — not in the original and not in any of the five answers. Whatever you write next, someone will have to decide later whether you hit it, and that person will not be you.");
+  }
+
+  /* 2. deadline missing, past, or too far out */
+  if(!state.deadline){
+    out.push("No deadline. A goal without a date competes with everything that has one, and loses every time.");
+  } else if(n<0){
+    out.push("The deadline you set was "+TMW.plural(Math.abs(n),"day")+" ago. A goal past its date is not a goal, it is a debt — either move the date deliberately or close it out.");
+  } else if(n>365){
+    out.push("The deadline is "+TMW.plural(n,"day")+" away. Nothing that far out can drive what you do this week, which is the only thing a deadline is for. Keep it, then add a checkpoint you could miss within the next month.");
+  } else if(n<=7 && s<4){
+    out.push("The deadline is "+TMW.plural(n,"day")+" away and the goal is still only "+s+" of 5 sharp. At this range you are not setting a goal, you are describing what you are about to do anyway.");
+  }
+
+  /* 3. longer rewrite, no more specific */
+  var rw=rewrite(), leftover=TMW.vagueWords(rw);
+  if(words(rw)>words(state.raw) && words(state.raw)>0 && leftover.length){
+    out.push("The rewrite is "+words(rw)+" words against the original's "+words(state.raw)+
+      ", and it still contains "+leftover.map(function(w){return "“"+w+"”";}).join(", ")+
+      ". Length is not specificity. Replace each of those words with the number or name it is standing in for.");
+  }
+
+  /* 4. all key results are activities */
+  if(rows.length && activities===rows.length){
+    out.push("Every key result starts with an activity verb. Activities are things you can finish while nothing changes — you can attend every design review and still ship the same broken bracket. Ask of each one: if I did this perfectly and no measurement moved, would I still call it a win? If yes, it is not a key result.");
+  } else if(activities){
+    out.push(TMW.plural(activities,"key result")+" reads as an activity rather than an outcome. Keep the activity on your task list; put the number it is supposed to move here instead.");
+  }
+
+  /* 5. only one key result */
+  if(rows.length===1){
+    out.push("One key result. A single measure usually means the objective is really just a task wearing a bigger name — or that you have picked the one number that is easiest to move. Two or three from different angles make it much harder to hit the target while missing the point.");
+  }
+  if(!rows.length && t(state.objective)){
+    out.push("You have an objective and no key results. That is the most common way OKRs fail: the ambition is stated, the measurement is deferred, and by review time everyone argues from memory.");
+  }
+
+  /* 6. baseline equals target */
+  if(flat){
+    out.push(TMW.plural(flat,"key result")+" has a baseline identical to its target, so it is already met. If you meant to hold a number steady while something else changes, write it as a guardrail and say what it is guarding against.");
+  }
+
+  if(noPair && noPair!==rows.length){
+    out.push(TMW.plural(noPair,"key result")+" has no baseline and target pair. The baseline is the harder number to get and the one people skip, which is exactly why disagreements about progress are unresolvable.");
+  }
+  if(rows.length && !t(state.objective)){
+    out.push("You have key results but no objective. Without the sentence explaining why these numbers matter, the numbers become the point, and people optimise them directly.");
+  }
+  if(t(state.objective) && TMW.hasNumber(state.objective)){
+    out.push("Your objective contains a number. Conventionally the objective stays qualitative and the key results carry the measurement — otherwise you have one measure pretending to be two things. Move the number down into a key result.");
+  }
+  if(t(state.measurable) && !TMW.hasNumber(state.measurable)){
+    out.push("The Measurable answer has no digit in it. Words like “clearly” and “consistently” feel like measures and cannot be checked. Pick a count, a duration, a percentage or a rate.");
+  }
+  if(s===5 && rows.length>=2 && !activities && !flat && !noPair && !leftover.length){
+    out.push("Nothing is flagged. Five of five criteria answered, "+rows.length+" key results that all move a number from a real baseline, and no vague words surviving the rewrite. The remaining risk is not the wording — it is whether the people affected agree these are the right numbers.");
+  }
+  if(!out.length) out.push("Answer a few of the questions above and observations will appear here.");
+
+  var ul=el("ul");
+  out.forEach(function(x){ ul.appendChild(el("li",null,x)); });
+  adv.appendChild(ul);
+}
+
+function refresh(){
+  renderCriteria();
+  renderScore();
+  renderVague();
+  renderKRs();
+  renderAdvice();
+  if(store) store.save();
+}
+
+function headline(){
+  return "Sharpness "+score()+" of 5, "+TMW.plural(krRows().length,"key result")+".";
+}
+
+/* ---- example ---- */
+function loadExample(){
+  var d=TMW.addDays(TMW.parseDate(TMW.today()),84);
+  var iso=d.getFullYear()+"-"+TMW.pad(d.getMonth()+1)+"-"+TMW.pad(d.getDate());
+  state.raw="I want to get better at project management on the capstone team, and be more organised about deadlines.";
+  state.specific="Every weekly capstone build meeting has a written agenda sent 24 hours ahead and ends with each decision logged in the shared doc with a named owner";
+  state.measurable="12 of the 12 remaining build meetings have an agenda out 24 hours early, and each one ends with at least 1 logged decision that names an owner";
+  state.achievable="I already chair the meeting, the agenda takes about 20 minutes on Sunday evening, and the decision log is a template I write once and reuse";
+  state.relevant="Our subsystem handoffs slip because nobody records who agreed to what — the same failure my co-op supervisor flagged on the pump retrofit last summer";
+  state.deadline=iso;
+  state.objective="The capstone team stops losing work to decisions nobody wrote down";
+  state.krs=[
+    {desc:"Rework on my subsystem falls from 6 hours to 2 hours per sprint",base:"6",target:"2",unit:"h/sprint"},
+    {desc:"Share of build meetings ending with a written, owned decision rises from 40% to 100%",base:"40",target:"100",unit:"% of meetings"},
+    {desc:"Handoffs blocked on an unanswered question drop from 5 to 1 per sprint",base:"5",target:"1",unit:"per sprint"}
+  ];
+  state.reflect="";
+  applyState(state);
+  TMW.live("Example loaded. "+headline());
+}
+
+/* ---- summary ---- */
+function summary(){
+  var L=[], rows=krRows(), s=score();
+  L.push("SMART GOAL AND OKR");
+  L.push("");
+  L.push("ORIGINAL GOAL");
+  L.push("  "+(t(state.raw)||"(not answered)"));
+  L.push("");
+  L.push("THE FIVE CRITERIA");
+  L.push("  Specific:    "+(t(state.specific)||"(not answered)"));
+  L.push("  Measurable:  "+(t(state.measurable)||"(not answered)"));
+  L.push("  Achievable:  "+(t(state.achievable)||"(not answered)"));
+  L.push("  Relevant:    "+(t(state.relevant)||"(not answered)"));
+  L.push("  Time-bound:  "+(state.deadline? longDate(state.deadline) : "(not answered)"));
+  L.push("");
+  L.push("SHARPNESS SCORE: "+s+" of 5");
+  criteria().forEach(function(c){
+    L.push("  ["+(c.ok?"x":" ")+"] "+c.name+(c.bad? " — "+c.bad : ""));
+  });
+  L.push("");
+  L.push("REWRITTEN GOAL");
+  L.push("  "+rewrite());
+  L.push("");
+  L.push("VAGUE WORDS");
+  var vo=TMW.vagueWords(state.raw), vn=TMW.vagueWords(rewrite());
+  L.push("  In the original: "+(vo.length? vo.join(", ") : "none"));
+  L.push("  In the rewrite:  "+(vn.length? vn.join(", ") : "none"));
+  L.push("");
+  L.push("OBJECTIVE");
+  L.push("  "+(t(state.objective)||"(not answered)"));
+  L.push("");
+  L.push("KEY RESULTS");
+  if(!rows.length) L.push("  (none entered)");
+  rows.forEach(function(r){
+    var line="  "+r.n+". "+(r.desc||"(unnamed)");
+    L.push(line);
+    if(r.hasPair){
+      L.push("       baseline "+r.base+" -> target "+r.target+(r.unit? " "+r.unit : "")+
+             "  change "+(r.delta>0?"+":"")+round(r.delta,2)+
+             (r.pct===null? "" : "  ("+(r.pct>0?"+":"")+r.pct+"%)"));
+    } else {
+      L.push("       baseline/target: (not answered)");
+    }
+    L.push("       type: "+(r.outcome? "outcome" : (r.lead? "activity — starts with \""+r.lead+"\"" : "no measure")));
+  });
+  L.push("");
+  L.push("OBSERVATIONS");
+  TMW.$$("#advice li").forEach(function(li){ L.push("  - "+li.textContent.trim()); });
+  L.push("");
+  L.push("WHO ELSE HAS TO AGREE");
+  L.push("  "+(t(state.reflect)||"(not answered)"));
+  return L.join("\n");
+}
+
+/* ---- state plumbing ---- */
+function applyState(o){
+  state.raw=o.raw||"";
+  state.specific=o.specific||"";
+  state.measurable=o.measurable||"";
+  state.achievable=o.achievable||"";
+  state.relevant=o.relevant||"";
+  state.deadline=o.deadline||"";
+  state.objective=o.objective||"";
+  state.reflect=o.reflect||"";
+  var src=Array.isArray(o.krs)?o.krs:[];
+  state.krs=[0,1,2].map(function(i){
+    var k=src[i]||{};
+    return {desc:k.desc||"",base:(k.base===undefined||k.base===null)?"":String(k.base),
+            target:(k.target===undefined||k.target===null)?"":String(k.target),unit:k.unit||""};
+  });
+  $("#raw").value=state.raw;
+  $("#specific").value=state.specific;
+  $("#measurable").value=state.measurable;
+  $("#achievable").value=state.achievable;
+  $("#relevant").value=state.relevant;
+  $("#deadline").value=state.deadline;
+  $("#objective").value=state.objective;
+  $("#reflect").value=state.reflect;
+  for(var i=0;i<3;i++){
+    $("#kr"+(i+1)+"-desc").value=state.krs[i].desc;
+    $("#kr"+(i+1)+"-base").value=state.krs[i].base;
+    $("#kr"+(i+1)+"-target").value=state.krs[i].target;
+    $("#kr"+(i+1)+"-unit").value=state.krs[i].unit;
+  }
+  refresh();
+}
+
+store=TMW.wire({
+  key:"tmw.goals.v1",
+  filename:"goal-setting.json",
+  tool:"goal-setting",
+  resetPrompt:"Clear the goal, the rewrite and every key result? This cannot be undone.",
+  getState:function(){ return state; },
+  setState:applyState,
+  resetState:function(){ applyState(fresh()); TMW.live("Cleared."); },
+  summary:summary,
+  afterLoad:function(){ TMW.live("Save file loaded. "+headline()); }
+});
+
+/* ---- events ---- */
+function bindText(id,key){
+  $(id).addEventListener("input",function(){ state[key]=this.value; refresh(); });
+}
+bindText("#raw","raw");
+bindText("#specific","specific");
+bindText("#measurable","measurable");
+bindText("#achievable","achievable");
+bindText("#relevant","relevant");
+bindText("#objective","objective");
+$("#deadline").addEventListener("change",function(){ state.deadline=this.value; refresh(); });
+$("#reflect").addEventListener("input",function(){ state.reflect=this.value; if(store) store.save(); });
+
+[0,1,2].forEach(function(i){
+  ["desc","base","target","unit"].forEach(function(f){
+    $("#kr"+(i+1)+"-"+f).addEventListener("input",function(){ state.krs[i][f]=this.value; refresh(); });
+  });
+});
+
+$("#btn-copy-goal").addEventListener("click",function(){
+  TMW.copy(rewrite());
+  TMW.live("Rewritten goal copied to the clipboard.");
+});
+
+$("#btn-example").addEventListener("click",function(){
+  var dirty = t(state.raw)||t(state.specific)||t(state.measurable)||t(state.achievable)||
+              t(state.relevant)||state.deadline||t(state.objective)||t(state.reflect)||
+              state.krs.some(function(k){ return t(k.desc)||t(k.base)||t(k.target)||t(k.unit); });
+  if(dirty && !window.confirm("Replace what you have with the worked example?")) return;
+  loadExample();
+});
+
+if(!store.restore()){ applyState(state); }
+})();
+</script>
+</body>
+</html>
